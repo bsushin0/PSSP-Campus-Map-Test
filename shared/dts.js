@@ -157,6 +157,13 @@
     return 'Autosave is off, so the file was downloaded. Upload '+a.download+' to the '+path.split('/').slice(0,-1).join('/')+' folder in the repository.';
   }
 
+  /* a finished test saves its result through PSSPVault.save: that call also marks the test as finished (kept here so it holds even if vault-save.js is an older copy) */
+  (function(){
+    var v=window.PSSPVault;
+    function wrap(o){ if(o&&typeof o.save==='function'&&!o.__dts){ var f=o.save; o.save=function(){ try{ finish(); }catch(e){} return f.apply(this,arguments); }; o.__dts=1; } return o; }
+    try{ Object.defineProperty(window,'PSSPVault',{configurable:true,get:function(){ return v; },set:function(x){ v=wrap(x); }}); if(v) wrap(v); }catch(e){}
+  })();
+
   window.DTS={nextPath:nextPath,ROOT:ROOT,isDev:isDev,TIMEOUT_MIN:TIMEOUT_MIN,openPrivate:openPrivate,openBoth:openBoth,readData:readData,sealData:sealData,adminSession:adminSession,adminSignIn:adminSignIn,adminOpen:adminOpen,adminLock:adminLock,adminGate:adminGate,saveFile:saveFile,session:session,begin:begin,finish:finish,takeNote:takeNote,unlock:unlock,lock:lock,setTaker:setTaker,ghPut:ghPut};
 
   /* a small banner so nobody mistakes a preview copy for the live site */

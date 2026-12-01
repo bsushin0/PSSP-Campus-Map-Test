@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../shared/dts.css">
+<link rel="stylesheet" href="../shared/dts.css?v=2">
 <style>
 .qcard{border:2px solid var(--ink);padding:16px;display:flex;flex-direction:column;gap:12px;background:var(--bg)}
 .qcard .qt{font-size:1.15rem;line-height:1.4}
@@ -101,14 +101,15 @@ td.ok{color:var(--ok);font-weight:700}td.no{color:var(--bad);font-weight:700}
     <div class="row"><button type="button" id="arvSave">Approve review</button><button type="button" class="alt" id="arvCancel">Cancel</button><span class="tag" id="arvCount"></span></div>
   </div>
 
-  <div class="row noprint" id="rBtns"><button type="button" id="print" disabled>Print report</button><button type="button" class="alt" id="dl" disabled>Download report file</button><button type="button" class="alt" id="arvOpen">Admin review</button><a class="btn alt" href="../#testing">Testing home</a></div>
+  <div class="row noprint" id="rBtns"><button type="button" id="print" disabled>Print report</button><button type="button" class="alt" id="dl" disabled>Download report (PDF)</button><button type="button" class="alt" id="arvOpen">Admin review</button><a class="btn alt" href="../#testing">Testing home</a></div>
   <p class="vnote noprint" id="vNote" role="status"></p>
-  <p class="noprint" id="pHint">If Print report does nothing (some preview windows block printing), press Ctrl+P (Cmd+P on a Mac), or click Download report file and open that file in your browser to print it.</p>
+  <p class="noprint" id="pHint">If Print report does nothing (some preview windows block printing), press Ctrl+P (Cmd+P on a Mac), or click Download report (PDF) and open that file in your browser to print it.</p>
 </section>
 </main>
 
-<script src="../shared/dts.js"></script>
-<script src="../shared/vault-save.js"></script>
+<script src="../shared/dts.js?v=2"></script>
+<script src="../shared/vault-save.js?v=2"></script>
+<script src="../shared/pdf.js?v=2"></script>
 <script src="../shared/codes-grade.js"></script>
 <script>
 (function(){
@@ -200,7 +201,7 @@ td.ok{color:var(--ok);font-weight:700}td.no{color:var(--bad);font-weight:700}
     var au=$('#rAuto'); if(changed){ au.hidden=false; au.textContent='Auto-graded score before admin changes: '+autoRight+' / '+N+(EDIT?'  (changes not saved yet)':''); } else au.hidden=true;
     var rv=$('#rRev'); if(REV&&!EDIT){ rv.hidden=false; rv.innerHTML='<div><b>Reviewed by '+esc(REV.name)+', SP '+esc(REV.sp)+'</b> on '+esc(dstr(REV.when))+'. '+(changed?changed+' mark'+(changed===1?' was':'s were')+' changed.':'No marks were changed.')+'</div>'+(REV.note?'<div>Reason: '+esc(REV.note)+'</div>':''); } else rv.hidden=true;
     $('#rhead').innerHTML='<div><span>Name</span>'+esc(who.name)+'</div><div><span>SP number</span>'+esc(who.sp)+'</div><div><span>Date</span>'+esc(dstr(who.when))+'</div><div><span>Pass mark</span>No more than '+W+' wrong of '+N+'</div><div><span>Test</span>SOP'+(B.sopVersion?' ('+esc(B.sopVersion)+')':'')+'</div>';
-    $('#rSig').innerHTML='<div><div class="sv">'+(REV?esc(REV.name)+', SP '+esc(REV.sp):'')+'</div><div class="lb">Evaluator name</div></div>';
+    $('#rSig').innerHTML='<div><div class="sv">'+esc(SES.evName)+', SP '+esc(SES.evSp)+'</div><div class="lb">Evaluator name</div></div>';
     if(EDIT) $('#arvCount').textContent=Object.keys(EDIT).filter(function(k){return EDIT[k]!==(PARTS[k].ov!==undefined?PARTS[k].ov:PARTS[k].auto);}).length+' change(s) waiting';
   }
 
@@ -230,8 +231,8 @@ td.ok{color:var(--ok);font-weight:700}td.no{color:var(--bad);font-weight:700}
     var css=document.querySelector('style').textContent;
     var doc='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PSSP SOP Test Report - '+esc(who.name)+'</title><style>:root{--bg:#fff;--panel:#fff;--ink:#000;--ink2:#333;--line:#999;--gold:#E0A81E;--ok:#23804F;--bad:#B93B34;--display:"Arial Narrow",Arial,sans-serif;--mono:ui-monospace,Menlo,Consolas,monospace}body{font:15px/1.5 system-ui,sans-serif;max-width:900px;margin:20px auto;padding:0 16px}h1,h2{font-family:var(--display);text-transform:uppercase}'+css+'@media screen{.rhead{display:grid;grid-template-columns:repeat(3,auto);gap:4px 24px;justify-content:start}}</style></head><body><main><h1>PSSP SOP Test</h1><p class="noprint"><button type="button" onclick="window.print()">Print this report</button></p>'+c.outerHTML+'</main></body></html>';
     var name='PSSP-SOP-Report-SP'+who.sp.replace(/[^\w-]/g,'')+'.html';
-    try{ var u=URL.createObjectURL(new Blob([doc],{type:'text/html'})), a=document.createElement('a'); a.href=u; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){URL.revokeObjectURL(u);},4000); }
-    catch(e){ $('#pHint').textContent='Could not save a file from here. Open this test directly in your browser and try again.'; }
+    $('#pHint').textContent='Making the PDF\u2026';
+    DTSPDF.save(doc,name.replace(/\.html$/,'.pdf')).then(function(){ $('#pHint').textContent='PDF saved.'; }).catch(function(){ $('#pHint').textContent='Could not make the PDF here. Use Print report and choose Save as PDF.'; });
   };
   /* ----- vault: saved when submitted, and again after the admin review ----- */
   var LASTREC=null;

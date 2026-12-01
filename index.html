@@ -8,12 +8,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="shared/dts.css">
+<link rel="stylesheet" href="shared/dts.css?v=2">
 </head>
 <body>
 <main class="wide">
 <p class="org">Purdue Student Safety Patrol</p>
 <h1>PSSP Digital Testing Site</h1>
+<p class="banner" id="idleNote" hidden></p>
 
 <!-- ============ 1. choose a flow ============ -->
 <section id="pick">
@@ -81,15 +82,14 @@
     <span class="tag">Admin</span>
     <a href="admin/">Admin home</a>
   </div>
-  <p class="note" id="idleNote"></p>
 </section>
 </main>
 
-<script src="shared/dts.js"></script>
+<script src="shared/dts.js?v=2"></script>
 <script>
 (function(){
   var $=function(s){return document.querySelector(s);};
-  function show(id){ ['pick','practice','unlock','testing'].forEach(function(x){ $('#'+x).hidden=(x!==id); }); window.scrollTo(0,0); }
+  function show(id){ ['pick','practice','unlock','testing'].forEach(function(x){ $('#'+x).hidden=(x!==id); }); $('#idleNote').hidden=(id!=='testing'); window.scrollTo(0,0); }
   function route(){
     var h=location.hash.replace('#','');
     if(h==='practice'){ show('practice'); return; }
@@ -98,7 +98,7 @@
       if(!s){ show('unlock'); var nt=DTS.takeNote(); if(nt) $('#uErr').textContent=nt; $('#uP').focus(); return; }
       $('#whoEv').textContent=s.evName+', SP '+s.evSp;
       $('#tN').value=(s.taker&&s.taker.name)||''; $('#tS').value=(s.taker&&s.taker.sp)||'';
-      $('#idleNote').textContent='You stay signed in between tests. Testing locks itself after '+DTS.TIMEOUT_MIN+' minutes with no activity, when this page is refreshed, when this tab is closed, or when you sign out.';
+      $('#idleNote').textContent='Testing locks itself after '+DTS.TIMEOUT_MIN+' minutes with no activity, when this page is refreshed, when this tab is closed, or when you sign out.';
       show('testing'); return;
     }
     show('pick');

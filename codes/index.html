@@ -167,14 +167,15 @@ td.act button{padding:4px 8px;font-size:.78rem}
     <div class="row"><button type="button" id="arvSave">Approve review</button><button type="button" class="alt" id="arvCancel">Cancel</button><span class="q-of" id="arvCount"></span></div>
   </div>
 
-  <div class="row noprint" id="rBtns"><button type="button" id="print" disabled>Print report</button><button type="button" class="alt" id="dl" disabled>Download report file</button><button type="button" class="alt" id="arvOpen">Admin review</button><a class="btn alt" href="../#testing">Testing home</a></div>
+  <div class="row noprint" id="rBtns"><button type="button" id="print" disabled>Print report</button><button type="button" class="alt" id="dl" disabled>Download report (PDF)</button><button type="button" class="alt" id="arvOpen">Admin review</button><a class="btn alt" href="../#testing">Testing home</a></div>
   <p class="vnote noprint" id="vNote" role="status"></p>
-  <p class="noprint" id="pHint">If Print report does nothing (some preview windows block printing), press Ctrl+P (Cmd+P on a Mac), or click Download report file and open that file in your browser to print it.</p>
+  <p class="noprint" id="pHint">If Print report does nothing (some preview windows block printing), press Ctrl+P (Cmd+P on a Mac), or click Download report (PDF) and open that file in your browser to print it.</p>
 </section>
 </main>
 
-<script src="../shared/dts.js"></script>
-<script src="../shared/vault-save.js"></script>
+<script src="../shared/dts.js?v=2"></script>
+<script src="../shared/vault-save.js?v=2"></script>
+<script src="../shared/pdf.js?v=2"></script>
 <script src="../shared/codes-grade.js"></script>
 <script>
 var MAX_WRONG = 2, SHUFFLE = true, ITEMS = [];   /* filled from data/codes.json */
@@ -283,8 +284,8 @@ function boot(){
     var css=document.querySelector('style').textContent;
     var doc='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PSSP Radio Codes Test Report - '+esc(who.name)+'</title><style>'+css+'@media screen{.rhead{display:grid;grid-template-columns:repeat(3,auto);gap:4px 24px;justify-content:start}}</style></head><body><main><h1>PSSP Radio Codes Test</h1><p class="noprint"><button type="button" onclick="window.print()">Print this report</button></p>'+c.outerHTML+'</main></body></html>';
     var name='PSSP-Radio-Codes-Report-SP'+who.sp.replace(/[^\w-]/g,'')+'.html';
-    try{ var u=URL.createObjectURL(new Blob([doc],{type:'text/html'})), a=document.createElement('a'); a.href=u; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){URL.revokeObjectURL(u);},4000); }
-    catch(e){ $('#pHint').textContent='Could not save a file from here. Open this test directly in your browser and try again.'; }
+    $('#pHint').textContent='Making the PDF\u2026';
+    DTSPDF.save(doc,name.replace(/\.html$/,'.pdf')).then(function(){ $('#pHint').textContent='PDF saved.'; }).catch(function(){ $('#pHint').textContent='Could not make the PDF here. Use Print report and choose Save as PDF.'; });
   };
   /* ----- vault: saved when submitted, and again after the admin review ----- */
   var LASTREC=null;

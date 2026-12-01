@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../shared/dts.css">
+<link rel="stylesheet" href="../shared/dts.css?v=2">
 <style>
 .card{border:2px solid var(--ink);padding:16px;display:flex;flex-direction:column;gap:12px;background:var(--bg)}
 .card h3{margin:0;font:700 1.7rem/1.05 var(--display);text-transform:uppercase}
@@ -122,14 +122,15 @@ td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
   <div class="row"><span class="verdict" id="rVerdict"></span><span class="note" id="rBasis"></span></div>
   <div id="rBody"></div>
   <div class="sig" id="rSig"></div>
-  <div class="row noprint"><button type="button" id="print">Print report</button><button type="button" class="alt" id="dl">Download report file</button><a class="btn alt" href="../#testing">Testing home</a></div>
+  <div class="row noprint"><button type="button" id="print">Print report</button><button type="button" class="alt" id="dl">Download report (PDF)</button><a class="btn alt" href="../#testing">Testing home</a></div>
   <p class="vnote noprint" id="vNote" role="status"></p>
   <p class="note noprint" id="pHint">If Print report does nothing (some preview windows block printing), press Ctrl+P (Cmd+P on a Mac), or download the report file and open it in your browser.</p>
 </section>
 </main>
 
-<script src="../shared/dts.js"></script>
-<script src="../shared/vault-save.js"></script>
+<script src="../shared/dts.js?v=2"></script>
+<script src="../shared/vault-save.js?v=2"></script>
+<script src="../shared/pdf.js?v=2"></script>
 <script>
 (function(){
   var $=function(s){return document.querySelector(s);};
@@ -299,8 +300,8 @@ td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
     var c=$('#report').cloneNode(true); [].forEach.call(c.querySelectorAll('.noprint'),function(n){ n.remove(); }); c.removeAttribute('hidden');
     var css=[].map.call(document.querySelectorAll('style'),function(s){return s.textContent;}).join('\n');
     var doc='<!doctype html><html lang="en"><head><meta charset="utf-8"><title>PSSP Situations Report - '+esc(who.name)+'</title><style>:root{--bg:#fff;--panel:#fff;--ink:#000;--ink2:#333;--line:#999;--gold:#E0A81E;--ok:#23804F;--bad:#B93B34;--display:"Arial Narrow",Arial,sans-serif;--mono:ui-monospace,Menlo,Consolas,monospace}body{font:15px/1.5 system-ui,sans-serif;max-width:760px;margin:20px auto;padding:0 16px}h1,h2{font-family:var(--display);text-transform:uppercase}'+css.replace(/@media print\{/,'@media screen{.rhead{display:grid!important;grid-template-columns:repeat(2,auto);gap:4px 28px;justify-content:start}}@media print{')+'</style></head><body><h1>PSSP Situations Test</h1>'+c.outerHTML+'</body></html>';
-    try{ var u=URL.createObjectURL(new Blob([doc],{type:'text/html'})), a=document.createElement('a'); a.href=u; a.download='PSSP-Situations-Report-SP'+who.sp.replace(/[^\w-]/g,'')+'.html'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){URL.revokeObjectURL(u);},4000); }
-    catch(e){ $('#pHint').textContent='Could not save a file from here. Open this test directly in your browser and try again.'; }
+    $('#pHint').textContent='Making the PDF\u2026';
+    DTSPDF.save(doc,'PSSP-Situations-Report-SP'+who.sp.replace(/[^\w-]/g,'')+'.pdf').then(function(){ $('#pHint').textContent='PDF saved.'; }).catch(function(){ $('#pHint').textContent='Could not make the PDF here. Use Print report and choose Save as PDF.'; });
   };
 })();
 </script>
