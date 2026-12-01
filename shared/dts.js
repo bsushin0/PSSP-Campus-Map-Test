@@ -109,6 +109,32 @@
     throw new Error('Could not save after 3 tries.');
   }
 
+  /* Deletes a file from the repository with the autosave token. Returns false if the file was already gone. */
+  async function ghDelete(gh, path, msg){
+    var br=isDev?'dev':(gh.branch||'main'), url='https://api.github.com/repos/'+gh.repo+'/contents/'+path;
+    var H={Authorization:'Bearer '+gh.token,Accept:'application/vnd.github+json'};
+    var r0=await fetch(url+'?ref='+br,{headers:H,cache:'no-store'}); if(r0.status===404) return false; if(!r0.ok) throw new Error('GitHub answered '+r0.status);
+    var sha=(await r0.json()).sha;
+    var r=await fetch(url,{method:'DELETE',headers:Object.assign({'Content-Type':'application/json'},H),body:JSON.stringify({message:msg,sha:sha,branch:br})});
+    if(!r.ok) throw new Error('GitHub answered '+r.status);
+    return true;
+  }
+  /* Adds one line to the end of a plain text file in the repository (creates it the first time). */
+  async function ghAppend(gh, path, line, msg){
+    var br=isDev?'dev':(gh.branch||'main'), url='https://api.github.com/repos/'+gh.repo+'/contents/'+path;
+    var H={Authorization:'Bearer '+gh.token,Accept:'application/vnd.github+json'};
+    for(var k=0;k<3;k++){
+      var sha, old='', r0=await fetch(url+'?ref='+br,{headers:H,cache:'no-store'});
+      if(r0.ok){ var j=await r0.json(); sha=j.sha; old=decodeURIComponent(escape(atob(String(j.content||'').replace(/\n/g,'')))); } else if(r0.status!==404) throw new Error('GitHub answered '+r0.status);
+      var text=old+(old&&old.slice(-1)!=='\n'?'\n':'')+line+'\n';
+      var body={message:msg,content:btoa(unescape(encodeURIComponent(text))),branch:br}; if(sha) body.sha=sha;
+      var r=await fetch(url,{method:'PUT',headers:Object.assign({'Content-Type':'application/json'},H),body:JSON.stringify(body)});
+      if(r.ok) return;
+      if(r.status!==409&&r.status!==422) throw new Error('GitHub answered '+r.status);
+    }
+    throw new Error('Could not save after 3 tries.');
+  }
+
   /* ----- admin session: one sign-in for every setup page, kept for this browser tab only ----- */
   var AKEY='pssp-dts-admin';
   function araw(){ try{ return JSON.parse(sessionStorage.getItem(AKEY)||'null'); }catch(e){ return null; } }
@@ -164,7 +190,7 @@
     try{ Object.defineProperty(window,'PSSPVault',{configurable:true,get:function(){ return v; },set:function(x){ v=wrap(x); }}); if(v) wrap(v); }catch(e){}
   })();
 
-  window.DTS={nextPath:nextPath,ROOT:ROOT,isDev:isDev,TIMEOUT_MIN:TIMEOUT_MIN,openPrivate:openPrivate,openBoth:openBoth,readData:readData,sealData:sealData,adminSession:adminSession,adminSignIn:adminSignIn,adminOpen:adminOpen,adminLock:adminLock,adminGate:adminGate,saveFile:saveFile,session:session,begin:begin,finish:finish,takeNote:takeNote,unlock:unlock,lock:lock,setTaker:setTaker,ghPut:ghPut};
+  window.DTS={nextPath:nextPath,ROOT:ROOT,isDev:isDev,TIMEOUT_MIN:TIMEOUT_MIN,openPrivate:openPrivate,openBoth:openBoth,readData:readData,sealData:sealData,adminSession:adminSession,adminSignIn:adminSignIn,adminOpen:adminOpen,adminLock:adminLock,adminGate:adminGate,saveFile:saveFile,ghDelete:ghDelete,ghAppend:ghAppend,session:session,begin:begin,finish:finish,takeNote:takeNote,unlock:unlock,lock:lock,setTaker:setTaker,ghPut:ghPut};
 
   /* a small banner so nobody mistakes a preview copy for the live site */
   if(isDev){ document.addEventListener('DOMContentLoaded',function(){ var b=document.createElement('div'); b.textContent='Preview copy (dev). Not the live testing site.'; b.style.cssText='position:fixed;left:0;bottom:0;z-index:99999;background:#8A6410;color:#fff;font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;text-transform:uppercase;padding:3px 10px'; b.className='noprint'; document.body.appendChild(b); }); }

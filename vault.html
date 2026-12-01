@@ -73,11 +73,13 @@ td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
 
 <div class="ov" id="ov" hidden role="dialog" aria-modal="true" aria-label="Report">
   <div class="ovin">
-    <div class="ovbar"><button id="dl">Download report</button><button class="alt" id="cl" style="background:var(--bg)">Close</button></div>
+    <div class="ovbar"><button id="dl">Download report</button><button class="alt" id="del" style="background:var(--bg);color:var(--bad);border-color:var(--bad)">Delete report</button><button class="alt" id="cl" style="background:var(--bg)">Close</button></div>
+    <p class="msg" id="dm" role="status" style="background:var(--panel);padding:6px 10px;margin:0 0 10px" hidden></p>
     <div id="rb"></div>
   </div>
 </div>
 
+<script src="shared/dts.js?v=2"></script>
 <script>
 (function(){
 'use strict';
@@ -203,12 +205,12 @@ async function fromRepo(){
   var repo=$('#repo').value.trim(); if(!/^[\w.-]+\/[\w.-]+$/.test(repo)){ msg('Enter the repository as owner/repository.','bad'); return; }
   try{ localStorage.setItem('pssp-vault-repo',repo); }catch(e){}
   msg('Loading…','');
-  var r=await fetch('https://api.github.com/repos/'+repo+'/contents/database',{headers:{Accept:'application/vnd.github+json'}});
+  var r=await fetch('https://api.github.com/repos/'+repo+'/contents/database'+((window.DTS&&DTS.isDev)?'?ref=dev':''),{headers:{Accept:'application/vnd.github+json'}});
   if(!r.ok){ msg('Could not list the database folder ('+r.status+'). Use "open files" instead.','bad'); return; }
   var files=(await r.json()).filter(function(f){return /\.enc\.json$/.test(f.name);}), bad=0;
   for(var i=0;i<files.length;i+=6){
     await Promise.all(files.slice(i,i+6).map(async function(f){
-      try{ var t=await fetch('database/'+encodeURIComponent(f.name),{cache:'no-store'}); if(!t.ok) t=await fetch(f.download_url,{cache:'no-store'}); add(await decRec(await t.text())); }
+      try{ var t=await fetch('database/'+encodeURIComponent(f.name),{cache:'no-store'}); if(!t.ok) t=await fetch(f.download_url,{cache:'no-store'}); var rr=await decRec(await t.text()); rr.__f=f.name; add(rr); }
       catch(e){ bad++; }
     }));
   }
@@ -282,8 +284,35 @@ $('#rl').onclick=function(){ fromRepo(); };
 $('#fi').addEventListener('change',function(e){ fromFiles(e.target.files); e.target.value=''; });
 $('#csv').onclick=exportCsv; $('#q').addEventListener('input',render); $('#ft').addEventListener('change',render);
 $('#lk').onclick=function(){ PRIV=null; RECS=[]; addMap.clear(); $('#app').hidden=true; $('#lock').hidden=false; $('#lm').textContent=''; $('#list').innerHTML=''; };
-$('#list').addEventListener('click',function(e){ var b=e.target.closest('[data-i]'); if(!b) return; CUR=RECS[+b.dataset.i]; $('#rb').innerHTML='<style>'+REPORT_CSS+'</style>'+reportFor(CUR); $('#ov').hidden=false; $('#ov').scrollTop=0; });
+$('#list').addEventListener('click',function(e){ var b=e.target.closest('[data-i]'); if(!b) return; CUR=RECS[+b.dataset.i]; dmsg(''); $('#rb').innerHTML='<style>'+REPORT_CSS+'</style>'+reportFor(CUR); $('#ov').hidden=false; $('#ov').scrollTop=0; });
 $('#cl').onclick=function(){ $('#ov').hidden=true; };
+
+/* ----- delete a report, with a one-line-per-entry text archive of every deletion ----- */
+var ARCHIVE='database/deleted-reports.txt', ADM=null;
+function dmsg(t,c,html){ var m=$('#dm'); m.hidden=!t; if(html) m.innerHTML=t; else m.textContent=t; m.className='msg '+(c||''); }
+function clean(s){ return String(s==null?'':s).replace(/[\r\n|]+/g,' ').replace(/\s+/g,' ').trim(); }
+function stamp(t){ var d=new Date(t), p=function(n){return String(n).padStart(2,'0');}; return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes()); }
+function archiveLine(r,adm,now){
+  return 'Deleted '+stamp(now)+' by '+clean(adm.name)+' (SP '+clean(adm.sp)+') | Test: '+TESTS[tOf(r)][0]+' | Test taker: '+clean(r.name)+' (SP '+clean(r.sp)+') | Taken: '+stamp(r.end)+' | Record: '+clean(String(r.__f||r.id).replace(/\.enc\.json$/,'').slice(0,8));
+}
+$('#del').onclick=async function(){
+  var r=CUR; if(!r) return; dmsg('');
+  if(!r.__f){ dmsg('Only reports loaded with "Load from repository" can be deleted here.','bad'); return; }
+  if(!ADM&&window.DTS){ try{ ADM=await DTS.adminOpen(); }catch(e){} }
+  if(!ADM){ dmsg('Sign in on the <a href="admin/?next=vault.html">Admin home</a> first. A deletion is recorded under your name and SP number.','bad',true); return; }
+  var gh=ADM.p&&ADM.p.gh; if(!(gh&&gh.token)){ dmsg('Autosave is off for this setup, so reports cannot be deleted from here.','bad'); return; }
+  var t=TESTS[tOf(r)];
+  if(!confirm('Delete this report permanently?\n\n'+t[0]+' · '+r.name+' (SP '+r.sp+') · taken '+stamp(r.end)+'\n\nIt is removed from the results vault. A line recording that you deleted it (your name and SP number, the test, the test taker and both dates) is added to '+ARCHIVE+'. This cannot be undone from here.')) return;
+  var now=Date.now(), line=archiveLine(r,ADM,now), b=$('#del'); b.disabled=true; dmsg('Deleting…','');
+  try{
+    var gone=await DTS.ghDelete(gh,'database/'+r.__f,'Delete '+t[0]+' result '+String(r.__f).slice(0,8)+' ('+ADM.who+')');
+    try{ await DTS.ghAppend(gh,ARCHIVE,line,'Record deleted report '+String(r.__f).slice(0,8)+' ('+ADM.who+')'); }
+    catch(e2){ addMap.delete(r.id); RECS=Array.from(addMap.values()).sort(function(a,b){return b.end-a.end;}); CUR=null; render(); $('#ov').hidden=true; msg('The report was deleted, but the archive line could not be saved ('+((e2&&e2.message)||e2)+'). Add this line to '+ARCHIVE+' by hand: '+line,'bad'); b.disabled=false; return; }
+    addMap.delete(r.id); RECS=Array.from(addMap.values()).sort(function(a,b){return b.end-a.end;}); CUR=null; render(); $('#ov').hidden=true;
+    msg('Deleted '+t[0]+' report for '+r.name+' (SP '+r.sp+')'+(gone?'':' (it was already gone from the repository)')+'. Recorded in '+ARCHIVE+'.','ok');
+  }catch(e){ dmsg('Could not delete: '+((e&&e.message)||e)+(/40[13]/.test(String(e&&e.message))?' (the saved token may have expired)':''),'bad'); }
+  b.disabled=false;
+};
 $('#dl').onclick=function(){ if(CUR) save('SP-'+safe(CUR.sp)+'_'+safe(CUR.name)+'_'+TESTS[tOf(CUR)][0]+(tOf(CUR)==='cmt'?'_'+(CUR.mode==='refresher'?'Refresher':'Initial'):'')+'.html',reportDoc(CUR),'text/html'); };
 document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&!$('#ov').hidden) $('#ov').hidden=true; });
 })();
