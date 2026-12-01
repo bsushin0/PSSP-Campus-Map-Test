@@ -191,7 +191,7 @@ td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
     var nm=$('#nm').value.trim().replace(/\s+/g,' '), sp=$('#sp').value.trim().replace(/^sp[\s#.\-]*/i,''), e=$('#coverErr');
     if(!nm){ e.textContent='Enter the SP’s name.'; return; } if(!sp){ e.textContent='Enter the SP’s number.'; return; }
     var e2=$('#ev2').value.trim().replace(/\s+/g,' '), e2s=$('#ev2s').value.trim().replace(/^sp[\s#.\-]*/i,'');
-    e.textContent=''; DTS.begin(); window.onbeforeunload=function(){ return REC?undefined:'This test is in progress. A new visit needs a new login.'; }; who={name:nm,sp:sp,ev2:e2?(e2+(e2s?', SP '+e2s:'')):'',when:new Date()};
+    e.textContent=''; DTS.begin(nm,sp); window.onbeforeunload=function(){ return REC?undefined:'This test is in progress. A new visit needs a new login.'; }; who={name:nm,sp:sp,ev2:e2?(e2+(e2s?', SP '+e2s:'')):'',when:new Date()};
     var ids=S.topics.map(function(t){return t.id;}); for(var i=ids.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)), x=ids[i]; ids[i]=ids[j]; ids[j]=x; }
     RUN=ids.slice(0,Math.min(S.scenarios||3,ids.length)).map(function(id){ return roll(topic(id)); });
     cur=0; extra=false; overall=null; overallTouched=false; draw(); show('run');

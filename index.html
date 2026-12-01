@@ -54,13 +54,14 @@
 
 <!-- ============ 2c. testing: pick a test ============ -->
 <section id="testing" hidden>
-  <div class="row" style="justify-content:space-between"><h2>Testing</h2><button type="button" class="alt" id="lockB">Lock</button></div>
+  <div class="row" style="justify-content:space-between"><h2>Testing</h2><button type="button" class="alt" id="lockB">Sign out</button></div>
   <div class="who"><div><span>Evaluator</span><b id="whoEv"></b></div></div>
   <div class="row">
     <div class="grow"><label for="tN">SP being tested: full name</label><input type="text" id="tN" autocomplete="off" placeholder="First and last name"></div>
     <div class="grow"><label for="tS">SP number</label><input type="text" id="tS" autocomplete="off" inputmode="numeric" placeholder="Their SP number"></div>
   </div>
-  <p class="note">Entered once and carried into each test. You can still change it on the test's first screen.</p>
+  <p class="err" id="tErr" role="alert"></p>
+  <p class="note">Enter this before the first test. It is kept and carried into every test until you sign out or testing locks. You can still change it on a test's first screen.</p>
 
   <div><p class="tag">Initial tests</p></div>
   <div class="tiles">
@@ -94,10 +95,10 @@
     if(h==='practice'){ show('practice'); return; }
     if(h==='testing'){
       var s=DTS.session();
-      if(!s){ show('unlock'); $('#uP').focus(); return; }
+      if(!s){ show('unlock'); var nt=DTS.takeNote(); if(nt) $('#uErr').textContent=nt; $('#uP').focus(); return; }
       $('#whoEv').textContent=s.evName+', SP '+s.evSp;
       $('#tN').value=(s.taker&&s.taker.name)||''; $('#tS').value=(s.taker&&s.taker.sp)||'';
-      $('#idleNote').textContent='Testing locks itself after '+DTS.TIMEOUT_MIN+' minutes with no activity, when this tab is closed, or when you click Lock.';
+      $('#idleNote').textContent='You stay signed in between tests. Testing locks itself after '+DTS.TIMEOUT_MIN+' minutes with no activity, when this page is refreshed, when this tab is closed, or when you sign out.';
       show('testing'); return;
     }
     show('pick');
@@ -112,9 +113,18 @@
   });
   $('#lockB').onclick=function(){ DTS.lock(); location.hash=''; route(); };
   function keepTaker(){ DTS.setTaker($('#tN').value,$('#tS').value); }
-  $('#tN').addEventListener('change',keepTaker); $('#tS').addEventListener('change',keepTaker);
+  ['change','input'].forEach(function(ev){ $('#tN').addEventListener(ev,keepTaker); $('#tS').addEventListener(ev,keepTaker); });
+  /* the SP being tested is entered once here and carried into every test */
+  function takerOk(){
+    var n=$('#tN').value.trim().replace(/\s+/g,' '), sp=$('#tS').value.trim().replace(/^sp[\s#.\-]*/i,''), m=$('#tErr');
+    if(n.split(' ').length<2){ m.textContent='Enter the SP being tested: full name (first and last).'; $('#tN').focus(); return false; }
+    if(!/^[0-9]+$/.test(sp)){ m.textContent='Enter the SP number of the SP being tested (digits only).'; $('#tS').focus(); return false; }
+    m.textContent=''; return true;
+  }
   [].forEach.call(document.querySelectorAll('a.go'),function(a){ a.addEventListener('click',function(e){
-    keepTaker(); if(!DTS.session()){ e.preventDefault(); route(); }
+    if(!DTS.session()){ e.preventDefault(); route(); return; }
+    if(!takerOk()){ e.preventDefault(); return; }
+    keepTaker();
   }); });
 
   /* study links are kept in one small file so an admin can change them without touching this page */

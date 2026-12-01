@@ -197,7 +197,7 @@ function boot(){
     var nm=$('#nm').value.trim().replace(/\s+/g,' '), sp=$('#sp').value.trim().replace(/^sp[\s#.\-]*/i,''), e=$('#coverErr');
     if(!nm){ e.textContent='Enter your name.'; $('#nm').focus(); return; }
     if(!sp){ e.textContent='Enter your SP number.'; $('#sp').focus(); return; }
-    e.textContent=''; DTS.begin(); RID='t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6); window.onbeforeunload=function(){ return RES?undefined:'This test is in progress. A new visit needs a new login.'; }; who={name:nm,sp:sp,when:new Date()}; RES=null; REV=null; EDIT=null;
+    e.textContent=''; DTS.begin(nm,sp); RID='t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6); window.onbeforeunload=function(){ return RES?undefined:'This test is in progress. A new visit needs a new login.'; }; who={name:nm,sp:sp,when:new Date()}; RES=null; REV=null; EDIT=null;
     order=ITEMS.map(function(_,i){return i;}); if(SHUFFLE) shuffle(order);
     ans=order.map(function(){return '';}); cur=0; draw(); show('quiz'); $('#ans').focus();
   };

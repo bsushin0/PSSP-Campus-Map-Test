@@ -318,7 +318,7 @@ body.placing #map{cursor:crosshair}
       <p class="fullform">Campus Map Test</p>
       <p class="sub">Click a building, street or landmark, then type what it is called. Full names and abbreviations both count.</p>
       <p class="who" id="who" hidden></p>
-      <button type="button" class="lnk" id="hDir">Directions</button> <button type="button" class="lnk" id="hWB">Word bank</button> <a class="lnk" id="hGoTest" href="../" hidden>Testing home</a>
+      <button type="button" class="lnk" id="hDir">Directions</button> <button type="button" class="lnk" id="hWB">Word bank</button> <a class="lnk" id="hGoTest" href="../#testing" hidden>Testing home</a>
       <div class="seg" id="pracMode" role="group" aria-label="What to study" hidden><span class="segk">Study</span><button type="button" data-all="0" aria-pressed="true">Testable only</button><button type="button" data-all="1" aria-pressed="false">All items</button></div>
     </div>
     <div class="stats" role="status" aria-live="polite">
@@ -935,6 +935,7 @@ function fillDone(rec){
   $('#doneList').innerHTML=missed.length?`<table class="miss"><thead><tr><th>Code</th><th>Answer</th><th>You wrote</th></tr></thead><tbody>${rows}</tbody></table>`:'<p class="muted">Nothing missed.</p>';
 }
 function finish(){
+  try{ DTS.finish(); }catch(e){}
   LAST=buildRec(); storeRec(LAST); fillDone(LAST);
   if(!S.rev){ S.rev=true; $('#bEdit').hidden=true; if(S.sel!=null&&S.ans.has(S.sel)) showResult(S.sel); labels.forEach(t=>t.remove()); labels.clear(); paintAll(); }
   $('#done').hidden=false; $('#bReview').focus();
@@ -996,7 +997,7 @@ $('#cvForm').addEventListener('submit',e=>{
   if(!n){$('#cvErr').textContent='Enter your full name.'; $('#cvName').focus(); return;}
   if(!sp){$('#cvErr').textContent='Enter your SP number.'; $('#cvSp').focus(); return;}
   T.name=n; T.sp=sp; T.id=newId(); T.start=Date.now(); T.mode=PRAC?'practice':MODE;
-  if(!PRAC){ try{ DTS.begin(); }catch(e){} }
+  if(!PRAC){ try{ DTS.begin(n,sp); }catch(e){} }
   const w=$('#who'); w.textContent=`${n} · SP ${sp}${MODE==='refresher'?' · Refresher':''}`; w.hidden=false;
   S.ans.clear(); S.dr.clear(); S.drAsked=false; drNote(); S.rev=false; endReview(); labels.forEach(t=>t.remove()); labels.clear(); S.sel=null; paintAll(); stats(); show('idle');
   $('#cover').hidden=true; fit();
@@ -1006,7 +1007,7 @@ function newTaker(){
   S.ans.clear(); S.dr.clear(); S.drAsked=false; drNote(); S.rev=false; endReview(); S.sel=null; labels.forEach(t=>t.remove()); labels.clear(); paintAll(); stats(); show('idle');
   $('#done').hidden=true; showCover();
 }
-$('#bNewTaker').onclick=()=>{ location.href='../'; };
+$('#bNewTaker').onclick=()=>{ location.href='../#testing'; };
 $('#bAgain').onclick=()=>{ reset(); };
 if(PRAC) $('#bAgain').hidden=false;
 
@@ -1924,7 +1925,7 @@ $('#unlP').focus();
   /* preview copies (any address other than the live site) save to the dev branch, never to main */
   try{ if(DTS.isDev){ var _t=setInterval(function(){ if(window.__GH){ window.__GH.branch='dev'; } },300); } }catch(e){}
   var r=q('#unlF .r'); if(r){ r.innerHTML='<a href="../" style="color:inherit">Home</a>'; }
-  var pr=q('#cvPrac'); if(pr){ pr.textContent='Testing home'; pr.setAttribute('href','../'); }
+  var pr=q('#cvPrac'); if(pr){ pr.textContent='Testing home'; pr.setAttribute('href','../#testing'); }
   var lock=q('#cvAdmin'); if(lock){ lock.addEventListener('click',function(){ try{DTS.lock();}catch(e){} },true); }
   var s=null; try{ s=DTS.session(); }catch(e){}
   if(!s) return;

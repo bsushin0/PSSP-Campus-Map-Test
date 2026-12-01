@@ -47,6 +47,20 @@
   }
 
   /* ----- session: kept for this browser tab only ----- */
+  /* The testing login lasts for the whole sitting: it survives moving between the Testing home and the four tests, and ends when the page is refreshed, the tab is closed, it times out, or the evaluator signs out. */
+  var NKEY='pssp-dts-note';
+  try{
+    var nav=(performance.getEntriesByType&&performance.getEntriesByType('navigation')||[])[0];
+    if(nav&&nav.type==='reload'){ sessionStorage.removeItem(KEY); sessionStorage.setItem(NKEY,'This page was refreshed, so testing was locked. Enter the passcode and the evaluator details again.'); }
+    else{
+      var r0=JSON.parse(sessionStorage.getItem(KEY)||'null');
+      /* a test was started and never finished (the evaluator left it with Back or a typed address): lock, so it cannot be redone or edited */
+      if(r0&&r0.inTest){ sessionStorage.removeItem(KEY); sessionStorage.setItem(NKEY,'A test was started and not finished, so testing was locked. Enter the passcode and the evaluator details again.'); }
+    }
+  }catch(e){}
+  /* coming back to a test page from the browser's back/forward cache counts as leaving it */
+  window.addEventListener('pageshow',function(e){ try{ if(e.persisted){ var r=JSON.parse(sessionStorage.getItem(KEY)||'null'); if(r&&r.inTest){ sessionStorage.removeItem(KEY); sessionStorage.setItem(NKEY,'A test was started and not finished, so testing was locked. Enter the passcode and the evaluator details again.'); location.replace(location.href); } } }catch(x){} });
+  function takeNote(){ try{ var m=sessionStorage.getItem(NKEY); sessionStorage.removeItem(NKEY); return m||''; }catch(e){ return ''; } }
   function raw(){ try{ return JSON.parse(sessionStorage.getItem(KEY)||'null'); }catch(e){ return null; } }
   function save(s){ s.at=Date.now(); try{ sessionStorage.setItem(KEY,JSON.stringify(s)); }catch(e){} }
   function lock(){ try{ sessionStorage.removeItem(KEY); sessionStorage.removeItem('pssp-dts-admin'); }catch(e){} }
@@ -67,8 +81,14 @@
     name=String(name||'').trim().replace(/\s+/g,' '); sp=String(sp||'').trim().replace(/^sp[\s#.\-]*/i,'');
     s.taker=(name||sp)?{name:name,sp:sp}:null; save(s); return true;
   }
-  /* Called the moment a test is started. The page keeps working with what it already holds, but the unlock is wiped from this tab, so a refresh or a new visit needs the evaluator to log in again. No test can be redone on the spot. */
-  function begin(){ try{ sessionStorage.removeItem(KEY); }catch(e){} }
+  /* Called the moment a test is started. The login and the SP's details stay, so the evaluator can go straight to the next test, but this test is marked as running: leaving it before it is finished locks testing, so it cannot be redone or edited. */
+  function begin(name, sp){
+    var s=session(); if(!s) return;
+    if(name||sp){ name=String(name||'').trim().replace(/\s+/g,' '); sp=String(sp||'').trim().replace(/^sp[\s#.\-]*/i,''); s.taker={name:name,sp:sp}; }
+    s.inTest=true; save(s);
+  }
+  /* Called when a test is finished and its result is saved: the evaluator may go back to the Testing home. */
+  function finish(){ var s=session(); if(s&&s.inTest){ s.inTest=false; save(s); } }
   /* any click or key press on a page that loads this file counts as activity */
   var lastTouch=0;
   function touch(){ var now=Date.now(); if(now-lastTouch<30000) return; lastTouch=now; var s=session(); if(s) save(s); var a=araw(); if(a&&Date.now()-(a.at||0)<=TIMEOUT_MIN*60000) asave(a); }
@@ -137,7 +157,7 @@
     return 'Autosave is off, so the file was downloaded. Upload '+a.download+' to the '+path.split('/').slice(0,-1).join('/')+' folder in the repository.';
   }
 
-  window.DTS={nextPath:nextPath,ROOT:ROOT,isDev:isDev,TIMEOUT_MIN:TIMEOUT_MIN,openPrivate:openPrivate,openBoth:openBoth,readData:readData,sealData:sealData,adminSession:adminSession,adminSignIn:adminSignIn,adminOpen:adminOpen,adminLock:adminLock,adminGate:adminGate,saveFile:saveFile,session:session,begin:begin,unlock:unlock,lock:lock,setTaker:setTaker,ghPut:ghPut};
+  window.DTS={nextPath:nextPath,ROOT:ROOT,isDev:isDev,TIMEOUT_MIN:TIMEOUT_MIN,openPrivate:openPrivate,openBoth:openBoth,readData:readData,sealData:sealData,adminSession:adminSession,adminSignIn:adminSignIn,adminOpen:adminOpen,adminLock:adminLock,adminGate:adminGate,saveFile:saveFile,session:session,begin:begin,finish:finish,takeNote:takeNote,unlock:unlock,lock:lock,setTaker:setTaker,ghPut:ghPut};
 
   /* a small banner so nobody mistakes a preview copy for the live site */
   if(isDev){ document.addEventListener('DOMContentLoaded',function(){ var b=document.createElement('div'); b.textContent='Preview copy (dev). Not the live testing site.'; b.style.cssText='position:fixed;left:0;bottom:0;z-index:99999;background:#8A6410;color:#fff;font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;text-transform:uppercase;padding:3px 10px'; b.className='noprint'; document.body.appendChild(b); }); }

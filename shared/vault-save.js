@@ -20,6 +20,7 @@
   }
   var Q=Promise.resolve();
   function save(rec, gh){
+    try{ DTS.finish(); }catch(e){}
     var run=Q.then(async function(){
       var t=await seal(rec), n=await fname(rec);
       if(gh&&gh.token){ await DTS.ghPut(gh,'database/'+n,t,'Save '+String(rec.test||'').toUpperCase()+' result '+n.slice(0,8)); return 'Saved to the results vault.'; }

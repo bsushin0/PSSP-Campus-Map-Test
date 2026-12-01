@@ -140,7 +140,7 @@ td.ok{color:var(--ok);font-weight:700}td.no{color:var(--bad);font-weight:700}
   $('#start').onclick=function(){
     var nm=$('#nm').value.trim().replace(/\s+/g,' '), sp=$('#sp').value.trim().replace(/^sp[\s#.\-]*/i,''), e=$('#coverErr');
     if(nm.split(' ').length<2){ e.textContent='Enter your full name (first and last).'; return; } if(!/^\d+$/.test(sp)){ e.textContent='Enter your SP number (digits only).'; return; }
-    e.textContent=''; DTS.begin(); RID='t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6); window.onbeforeunload=function(){ return FIN?undefined:'This test is in progress. A new visit needs a new login.'; }; who={name:nm,sp:sp,when:new Date()};
+    e.textContent=''; DTS.begin(nm,sp); RID='t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6); window.onbeforeunload=function(){ return FIN?undefined:'This test is in progress. A new visit needs a new login.'; }; who={name:nm,sp:sp,when:new Date()};
     Q=CODES.shuffle(POOL.slice()).slice(0,B.settings.count); ANS=Q.map(function(q){ return q.type==='list'?new Array(Math.max(q.need||q.key.length,1)).fill(''):''; });
     cur=0; PARTS=null; REV=null; EDIT=null; FIN=false; document.body.classList.remove('unrev'); draw(); show('run');
   };
