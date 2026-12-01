@@ -1854,7 +1854,7 @@ fetch('../data/practice-overrides.json',{cache:'no-store'}).then(function(r){ re
 })();
 </script>
 <script>
-/* PSSP Digital Testing Site: practice lives in the Practice flow, so its links go back to the home page. */
-(function(){ [].forEach.call(document.querySelectorAll('a[href="./"]'),function(a){ a.setAttribute('href','../'); if(/go to the test|testing home|practice home/i.test(a.textContent)) a.textContent='Home'; }); })();
+/* PSSP Digital Testing Site: practice lives in the Practice flow, so its Home links go back to the Practice home page. */
+(function(){ [].forEach.call(document.querySelectorAll('a[href="./"]'),function(a){ a.setAttribute('href','../#practice'); if(/go to the test|testing home|practice home/i.test(a.textContent)) a.textContent='Home'; }); })();
 </script>
 </body></html>

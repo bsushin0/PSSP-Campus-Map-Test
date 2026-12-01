@@ -618,10 +618,11 @@ body.placing #map{cursor:crosshair}
 
 <div class="report" id="report" hidden role="dialog" aria-modal="true" aria-label="Test report">
   <div class="rbar">
-    <button type="button" class="btn" id="rpDl">Download report</button>
+    <button type="button" class="btn" id="rpPrint">Print report</button>
+    <button type="button" class="btn alt" id="rpDl">Download report (PDF)</button>
     <button type="button" class="btn alt" id="rpCopy">Copy summary</button>
     <button type="button" class="btn alt" id="rpBack">Back</button>
-    <span class="hint" id="rpHint">To print or save as PDF: download the report, open the file, then press Ctrl/Cmd + P.</span>
+    <span class="hint" id="rpHint">Print report opens the print window. Download report (PDF) saves the same report as a PDF.</span>
   </div>
   <div class="rwrap" id="rpBody"></div>
 </div>
@@ -1114,7 +1115,7 @@ let CUR=null;
 function openReport(rec){
   CUR=rec; $('#rpBody').innerHTML=reportHtml(rec); $('#report').hidden=false; $('#report').scrollTop=0;
   $('#rpDl').hidden=false;
-  $('#rpHint').textContent=(DL||SP.on)?'Download report saves a PDF. You can also print with Ctrl/Cmd + P.':'To print or save as PDF, use your browser’s print command (Ctrl/Cmd + P) while this report is showing.';
+  $('#rpHint').textContent='Print report opens the print window. Download report (PDF) saves the same report as a PDF.';
 }
 $('#bReport').onclick=()=>{ if(!LAST) LAST=buildRec(); openReport(LAST); };
 $('#rpBack').onclick=()=>{ $('#report').hidden=true; };
@@ -1126,6 +1127,7 @@ $('#rpDl').onclick=async()=>{
   try{ await DTSPDF.save(reportDoc(CUR),`SP-${safeName(CUR.sp)}_${safeName(CUR.name)}_map-test_${ds}.pdf`); $('#rpHint').textContent='PDF saved.'; }
   catch(e){ $('#rpHint').textContent='Could not make the PDF here. Use your browser’s print command (Ctrl/Cmd + P) and choose Save as PDF.'; }
 };
+$('#rpPrint').onclick=()=>{ try{ window.print(); }catch(e){ $('#rpHint').textContent='Printing is blocked here. Press Ctrl/Cmd + P.'; } };
 $('#rpCopy').onclick=async()=>{
   const t=summaryText(CUR); try{await navigator.clipboard.writeText(t); $('#rpHint').textContent='Summary copied.';}catch(e){ openX('Summary',t,false,'Select all and copy.'); }
 };

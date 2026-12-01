@@ -23,7 +23,8 @@
       var c=win.getComputedStyle(el), bb=c.breakBefore||c.pageBreakBefore;
       if(bb==='page'||bb==='always'||bb==='left'||bb==='right') forced.push(el.getBoundingClientRect().top);
     });
-    return {keep:keep,forced:forced};
+    var bottom=0; [].forEach.call(doc.body.children,function(el){ var r=el.getBoundingClientRect(); if(r.height>0&&r.bottom>bottom) bottom=r.bottom; });
+    return {keep:keep,forced:forced,bottom:bottom};
   }
   function plan(m,total,pageH){
     var keep=m.keep.filter(function(k){ return k.b-k.t<pageH; }), forced=m.forced, out=[], y=0, guard=0;
@@ -61,12 +62,12 @@
             var SC=2, pageH=Math.floor((PAGE_H_IN-2*MARGIN_Y_IN)*96), meas=null;
             return window.html2canvas(d.body,{scale:SC,backgroundColor:'#ffffff',useCORS:true,logging:false,windowWidth:PAGE_W,scrollX:0,scrollY:0,
               onclone:function(cd){ try{ meas=measure(cd); }catch(e){} }}).then(function(cv){
-              var total=cv.height/SC, cuts=plan(meas||measure(d),total,pageH);
+              var m0=meas||measure(d), total=Math.min(cv.height/SC, m0.bottom>0?Math.ceil(m0.bottom)+24:cv.height/SC), cuts=plan(m0,total,pageH);
               if(window.DTSPDF&&window.DTSPDF.debug) console.log('cuts',JSON.stringify(cuts),'total',total);
               var pdf=new window.jspdf.jsPDF({unit:'in',format:'letter',orientation:'portrait'}), wIn=8.5, k=wIn/PAGE_W;
               cuts.forEach(function(c,i){
                 var h=Math.round((c[1]-c[0])*SC), sub=document.createElement('canvas'); sub.width=cv.width; sub.height=h;
-                var g=sub.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,sub.width,h); g.drawImage(cv,0,Math.round(c[0]*SC),cv.width,h,0,0,cv.width,h);
+                var g=sub.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,sub.width,h); g.drawImage(cv,0,Math.round(c[0]*SC),cv.width,Math.min(h,cv.height-Math.round(c[0]*SC)),0,0,cv.width,Math.min(h,cv.height-Math.round(c[0]*SC)));
                 if(i) pdf.addPage('letter','portrait');
                 pdf.addImage(sub.toDataURL('image/jpeg',0.93),'JPEG',0,MARGIN_Y_IN,wIn,(c[1]-c[0])*k);
               });
