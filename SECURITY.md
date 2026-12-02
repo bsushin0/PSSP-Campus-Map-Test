@@ -1,0 +1,57 @@
+# Security Policy
+
+This covers the PSSP Digital Testing Site (CMT, RCT, SOP and SIT tests, practice pages, admin and vault). It is a static site on GitHub Pages. There is no server and no database; the repo is the data store.
+
+## Reporting a problem
+
+Report privately to the PSSP admin team (bsushin0@gmail.com). Do not open a public issue for anything that exposes test content, answers, results or credentials. Please include the page, what you did and what happened. Reports are acknowledged within 3 days.
+
+## What is protected, and how
+
+| Asset | Protection |
+|---|---|
+| Test results (`database/*.enc.json`) | Encrypted in the browser (RSA-OAEP + AES-GCM) before upload. File names are hashed, so they do not reveal the test taker. Only the admin vault key can read them. |
+| Test content and admin settings (`data/*.enc.json`) | Encrypted. Opened only after an admin or evaluator unlock. |
+| GitHub autosave token | Stored only inside the encrypted `data/private.enc.json`. Never committed in plain text. Use a fine-grained token limited to this one repo, Contents read/write only, with an expiry. |
+| Testing session | `sessionStorage` only. Ends on refresh, tab close, sign out, 60 minutes idle, or leaving a started test. |
+| Admin session | Separate `sessionStorage` key. Same expiry rules. |
+
+## Rules for everyone with write access
+
+1. No plain-text passwords, tokens, keys or answer keys in the repo, issues, PRs or commit messages. If one is committed, treat it as leaked: rotate it first, then clean up.
+2. Never commit unencrypted test results or test-taker names. The one exception is `database/deleted-reports.txt`, a plain-text log that is publicly readable. Keep it to the admin SP number and test type, or move it to an encrypted file, if that exposure is not acceptable.
+3. Work happens on `dev`. `main` is the live site and changes only by pull request from `dev` after SIT/UAT passes.
+4. Enable two-factor authentication on every GitHub account with write access.
+5. Remove access when someone leaves the admin team, and rotate the autosave token and test passwords at the same time. Do this at the start of each term.
+6. Fake or practice results are deleted from `database/` before merging to `main`.
+
+## Repository protections
+
+Applied to `main` and `dev` (GitHub rulesets):
+
+- Branch deletion blocked.
+- Force pushes and history rewrites blocked.
+
+Deliberately not enabled: "require a pull request before merging". The admin autosave writes results and edits straight to the branch with the saved token, and that rule would make every save fail. Instead, `main` changes are reviewed through a pull request by convention, and `.github/CODEOWNERS` makes the admin owner the required reviewer for code, workflows and `data/`.
+
+Recommended repo settings (Settings, Code security): turn on secret scanning, push protection, Dependabot alerts, and private vulnerability reporting.
+
+## Site integrity
+
+`.github/workflows/integrity.yml` runs on every push and pull request and fails if:
+
+- a file in `database/` or `data/` that should be encrypted is not valid encrypted JSON,
+- a GitHub token pattern (`ghp_`, `github_pat_`) or a private key block appears anywhere in the repo,
+- a page loads a script or stylesheet from an outside host other than Google Fonts (all scripts are vendored under `shared/`, so pages load no third-party code).
+
+Other integrity notes:
+
+- html2canvas and jsPDF are vendored in `shared/` with pinned versions, so a CDN compromise cannot change the site.
+- GitHub Pages cannot set HTTP security headers. Keep HTTPS enforced (Settings, Pages, Enforce HTTPS).
+- The site is public and client-side, so anything delivered to a browser can be read by someone who unlocks it. Do not put anything in the site that must stay secret from a person who has passed the evaluator unlock.
+
+## Known limits
+
+- Test-taker names appear in plain text in `database/deleted-reports.txt` (see rule 2).
+- A person who learns the evaluator password can open the tests. Rotate it when the roster changes.
+- Reading a result needs the vault key, which lives in the admin-only encrypted settings. Anyone with the admin password can read every result.
