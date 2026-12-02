@@ -1,0 +1,35 @@
+name: Site integrity
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Encrypted files are valid JSON
+        run: |
+          for f in database/*.enc.json data/*.enc.json; do
+            [ -e "$f" ] || continue
+            python3 -c "import json,sys; json.load(open(sys.argv[1]))" "$f" || { echo "Bad JSON: $f"; exit 1; }
+          done
+      - name: Only encrypted result files in database/
+        run: |
+          bad=$(ls database | grep -vE '^[0-9a-f]{16}\.enc\.json$|^README\.md$|^deleted-reports\.txt$' || true)
+          [ -z "$bad" ] || { echo "Unexpected files in database/:"; echo "$bad"; exit 1; }
+      - name: No secrets committed
+        run: |
+          if grep -rIEn --exclude-dir=.git 'ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----' . ; then
+            echo "Possible secret found"; exit 1
+          fi
+      - name: No third-party scripts, styles from unapproved hosts
+        run: |
+          if grep -rIEn --include='*.html' --exclude-dir=.git '<script[^>]+src=["'"'"']https?://' . ; then
+            echo "Pages must not load scripts from outside hosts"; exit 1
+          fi
+          if grep -rIEn --include='*.html' --exclude-dir=.git '<link[^>]+href=["'"'"']https?://' . | grep -vE 'fonts\.(googleapis|gstatic)\.com' ; then
+            echo "Stylesheet from an unapproved host (only Google Fonts is approved)"; exit 1
+          fi
