@@ -1926,7 +1926,7 @@ $('#unlP').focus();
 (function(){
   var q=function(s){return document.querySelector(s);};
   /* preview copies (any address other than the live site) save to the dev branch, never to main */
-  try{ if(DTS.isDev){ var _t=setInterval(function(){ if(window.__GH){ window.__GH.branch='dev'; } },300); } }catch(e){}
+  try{ if(DTS.DEV_BRANCH&&DTS.isDev){ var _t=setInterval(function(){ if(window.__GH){ window.__GH.branch='dev'; } },300); } }catch(e){}
   var unl=q('#unl'), s=null; try{ s=DTS.session(); }catch(e){}
   /* No separate CMT login: the Testing home page is the only place to unlock. Without an unlock, go there. */
   if(!s||!s.pw||!s.evName||!s.evSp){ location.replace('../#testing'); return; }

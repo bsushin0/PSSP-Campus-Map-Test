@@ -7,6 +7,11 @@
   var TIMEOUT_MIN = 60;                                            /* the unlock ends after this many minutes with no activity */
   var LIVE_HOST = 'bsushin0.github.io';
   var isDev = location.hostname !== LIVE_HOST;                     /* any other address is a preview copy */
+  /* All saves go to main. To let a future editor work on a separate branch: create a `dev` branch on GitHub
+     and set DEV_BRANCH to true. Preview copies (any address other than the live site) then read and write `dev`
+     while the live site keeps using main. A setup can also pin one branch with gh.branch in its settings. */
+  var DEV_BRANCH = false;
+  function branchFor(gh){ return (DEV_BRANCH&&isDev)?'dev':((gh&&gh.branch)||'main'); }
   var enc = new TextEncoder();
 
   function unb64(s){ var b=atob(s), u=new Uint8Array(b.length); for(var i=0;i<b.length;i++) u[i]=b.charCodeAt(i); return u; }
@@ -96,7 +101,7 @@
 
   /* Saves a file to the repository with the autosave token from the settings (admin pages only). */
   async function ghPut(gh, path, text, msg){
-    var br=isDev?'dev':(gh.branch||'main'), url='https://api.github.com/repos/'+gh.repo+'/contents/'+path;
+    var br=branchFor(gh), url='https://api.github.com/repos/'+gh.repo+'/contents/'+path;
     var H={Authorization:'Bearer '+gh.token,Accept:'application/vnd.github+json'};
     for(var k=0;k<3;k++){
       var sha, r0=await fetch(url+'?ref='+br,{headers:H,cache:'no-store'});
@@ -111,7 +116,7 @@
 
   /* Deletes a file from the repository with the autosave token. Returns false if the file was already gone. */
   async function ghDelete(gh, path, msg){
-    var br=isDev?'dev':(gh.branch||'main'), url='https://api.github.com/repos/'+gh.repo+'/contents/'+path;
+    var br=branchFor(gh), url='https://api.github.com/repos/'+gh.repo+'/contents/'+path;
     var H={Authorization:'Bearer '+gh.token,Accept:'application/vnd.github+json'};
     /* GitHub answers 409 when another commit to the branch is still settling (or the file changed under us).
        Re-read the file's current sha, wait a moment, and try again instead of failing on the first conflict. */
@@ -128,7 +133,7 @@
   }
   /* Adds one line to the end of a plain text file in the repository (creates it the first time). */
   async function ghAppend(gh, path, line, msg){
-    var br=isDev?'dev':(gh.branch||'main'), url='https://api.github.com/repos/'+gh.repo+'/contents/'+path;
+    var br=branchFor(gh), url='https://api.github.com/repos/'+gh.repo+'/contents/'+path;
     var H={Authorization:'Bearer '+gh.token,Accept:'application/vnd.github+json'};
     for(var k=0;k<3;k++){
       var sha, old='', r0=await fetch(url+'?ref='+br,{headers:H,cache:'no-store'});
@@ -185,7 +190,7 @@
   /* Saves a text file to the repo with the autosave token; with no token, downloads it for the admin to upload. Returns a sentence to show. */
   async function saveFile(ctx, path, text, msg){
     var gh=ctx&&ctx.p&&ctx.p.gh;
-    if(gh&&gh.token){ await ghPut(gh,path,text,msg+' ('+ctx.who+')'); return 'Saved'+(isDev?' to the dev branch':'')+'. Pages pick it up within a minute or two.'; }
+    if(gh&&gh.token){ await ghPut(gh,path,text,msg+' ('+ctx.who+')'); return 'Saved'+(DEV_BRANCH&&isDev?' to the dev branch':'')+'. Pages pick it up within a minute or two.'; }
     var u=URL.createObjectURL(new Blob([text],{type:'application/json'})), a=document.createElement('a'); a.href=u; a.download=path.split('/').pop(); document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){URL.revokeObjectURL(u);},4000);
     return 'Autosave is off, so the file was downloaded. Upload '+a.download+' to the '+path.split('/').slice(0,-1).join('/')+' folder in the repository.';
   }
@@ -197,7 +202,7 @@
     try{ Object.defineProperty(window,'PSSPVault',{configurable:true,get:function(){ return v; },set:function(x){ v=wrap(x); }}); if(v) wrap(v); }catch(e){}
   })();
 
-  window.DTS={nextPath:nextPath,ROOT:ROOT,isDev:isDev,TIMEOUT_MIN:TIMEOUT_MIN,openPrivate:openPrivate,openBoth:openBoth,readData:readData,sealData:sealData,adminSession:adminSession,adminSignIn:adminSignIn,adminOpen:adminOpen,adminLock:adminLock,adminGate:adminGate,saveFile:saveFile,ghDelete:ghDelete,ghAppend:ghAppend,session:session,begin:begin,finish:finish,takeNote:takeNote,unlock:unlock,lock:lock,setTaker:setTaker,ghPut:ghPut};
+  window.DTS={nextPath:nextPath,ROOT:ROOT,isDev:isDev,DEV_BRANCH:DEV_BRANCH,branchFor:branchFor,TIMEOUT_MIN:TIMEOUT_MIN,openPrivate:openPrivate,openBoth:openBoth,readData:readData,sealData:sealData,adminSession:adminSession,adminSignIn:adminSignIn,adminOpen:adminOpen,adminLock:adminLock,adminGate:adminGate,saveFile:saveFile,ghDelete:ghDelete,ghAppend:ghAppend,session:session,begin:begin,finish:finish,takeNote:takeNote,unlock:unlock,lock:lock,setTaker:setTaker,ghPut:ghPut};
 
   /* a small banner so nobody mistakes a preview copy for the live site */
   if(isDev){ document.addEventListener('DOMContentLoaded',function(){ var b=document.createElement('div'); b.textContent='Preview copy (dev). Not the live testing site.'; b.style.cssText='position:fixed;left:0;bottom:0;z-index:99999;background:#8A6410;color:#fff;font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;text-transform:uppercase;padding:3px 10px'; b.className='noprint'; document.body.appendChild(b); }); }

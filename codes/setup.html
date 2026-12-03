@@ -70,7 +70,7 @@
     var d; try{ d=parse(); }catch(er){ $('#eMsg').textContent=''; $('#eErr').textContent=er.message; return; }
     $('#eErr').textContent=''; $('#eMsg').textContent='Saving…'; this.disabled=true; var txt=fileText(d);
     try{
-      if(P.gh&&P.gh.token){ await DTS.ghPut(P.gh,'data/codes.json',txt,'Update radio codes list ('+WHO+')'); $('#eMsg').textContent='Saved'+(DTS.isDev?' to the dev branch':'')+'. The test and practice pages pick it up within a minute or two. Remember the offline copy.'; }
+      if(P.gh&&P.gh.token){ await DTS.ghPut(P.gh,'data/codes.json',txt,'Update radio codes list ('+WHO+')'); $('#eMsg').textContent='Saved'+(DTS.DEV_BRANCH&&DTS.isDev?' to the dev branch':'')+'. The test and practice pages pick it up within a minute or two. Remember the offline copy.'; }
       else { var u=URL.createObjectURL(new Blob([txt],{type:'application/json'})), a=document.createElement('a'); a.href=u; a.download='codes.json'; document.body.appendChild(a); a.click(); a.remove(); $('#eMsg').textContent='Downloaded codes.json. Upload it to the data folder in the repository.'; }
     }catch(er){ $('#eMsg').textContent=''; $('#eErr').textContent='Could not save: '+((er&&er.message)||er); }
     this.disabled=false;

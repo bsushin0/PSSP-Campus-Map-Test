@@ -205,7 +205,7 @@ async function fromRepo(){
   var repo=$('#repo').value.trim(); if(!/^[\w.-]+\/[\w.-]+$/.test(repo)){ msg('Enter the repository as owner/repository.','bad'); return; }
   try{ localStorage.setItem('pssp-vault-repo',repo); }catch(e){}
   msg('Loading…','');
-  var r=await fetch('https://api.github.com/repos/'+repo+'/contents/database'+((window.DTS&&DTS.isDev)?'?ref=dev':''),{headers:{Accept:'application/vnd.github+json'}});
+  var r=await fetch('https://api.github.com/repos/'+repo+'/contents/database'+((window.DTS&&DTS.DEV_BRANCH&&DTS.isDev)?'?ref=dev':''),{headers:{Accept:'application/vnd.github+json'}});
   if(!r.ok){ msg('Could not list the database folder ('+r.status+'). Use "open files" instead.','bad'); return; }
   var files=(await r.json()).filter(function(f){return /\.enc\.json$/.test(f.name);}), bad=0;
   for(var i=0;i<files.length;i+=6){

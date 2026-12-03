@@ -1921,7 +1921,7 @@ $('#unlP').focus();
 <script>
 (function(){
   /* preview copies (any address other than the live site) save to the dev branch, never to main */
-  try{ if(DTS.isDev){ var _t=setInterval(function(){ if(window.__GH){ window.__GH.branch='dev'; } },300); } }catch(e){}
+  try{ if(DTS.DEV_BRANCH&&DTS.isDev){ var _t=setInterval(function(){ if(window.__GH){ window.__GH.branch='dev'; } },300); } }catch(e){}
   /* the Admin home is the only sign-in: no admin session sends you there; with one, this page unlocks itself */
   var s=DTS.adminSession();
   if(!s){ location.replace('../admin/?next=map/admin.html'); return; }

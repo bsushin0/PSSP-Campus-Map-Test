@@ -66,7 +66,7 @@ a.ac:hover,a.ac:focus-visible{border-color:var(--gold)}
   function card(t,v,cls){ return '<div class="ac"><em class="tag">'+esc(t)+'</em><b style="font-size:1.1rem">'+esc(v)+'</b>'+(cls?'':'')+'</div>'; }
   function load(){
     var st=[], p=CTX.p;
-    st.push(['Autosave',(p.gh&&p.gh.token)?'On: saves go straight to the repository'+(DTS.isDev?' (dev branch)':''):'Off: saves download a file to upload by hand']);
+    st.push(['Autosave',(p.gh&&p.gh.token)?'On: saves go straight to the repository'+(DTS.DEV_BRANCH&&DTS.isDev?' (dev branch)':''):'Off: saves download a file to upload by hand']);
     st.push(['Admins on the list',Array.isArray(p.admins)?String(p.admins.length)+' SP number'+(p.admins.length===1?'':'s'):'Not restricted']);
     DTS.readData('data/sop-bank.enc.json',CTX.dk).then(function(d){
       var q=(d&&d.questions)||[], c={approved:0,draft:0,review:0,retired:0}; q.forEach(function(x){ c[x.status]=(c[x.status]||0)+1; });
