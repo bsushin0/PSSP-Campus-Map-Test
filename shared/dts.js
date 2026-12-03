@@ -99,6 +99,24 @@
   function touch(){ var now=Date.now(); if(now-lastTouch<30000) return; lastTouch=now; var s=session(); if(s) save(s); var a=araw(); if(a&&Date.now()-(a.at||0)<=TIMEOUT_MIN*60000) asave(a); }
   ['click','keydown'].forEach(function(ev){ document.addEventListener(ev,touch,true); });
 
+  /* One signed commit through GitHub's GraphQL createCommitOnBranch (GitHub signs these, so they pass "require signed commits").
+     changes: {additions:[{path,contents(base64)}], deletions:[{path}]}. Throws an Error with .stale=true if the branch moved. */
+  async function ghGql(gh, br, msg, changes){
+    var base='https://api.github.com/repos/'+gh.repo, H={Authorization:'Bearer '+gh.token,Accept:'application/vnd.github+json'}, repo=gh.repo;
+    try{ var rr=await fetch(base,{headers:H,cache:'no-store'}); if(rr.ok){ var rj=await rr.json(); if(rj&&rj.full_name) repo=rj.full_name; } }catch(e){}
+    var rf=await fetch(base+'/git/ref/heads/'+br+'?t='+Date.now(),{headers:H,cache:'no-store'});
+    if(!rf.ok) throw new Error('Could not read branch '+br+' (GitHub answered '+rf.status+')');
+    var oid=(await rf.json()).object.sha;
+    var q={query:'mutation($i:CreateCommitOnBranchInput!){createCommitOnBranch(input:$i){commit{oid}}}',
+      variables:{i:{branch:{repositoryNameWithOwner:repo,branchName:br},message:{headline:msg},expectedHeadOid:oid,fileChanges:changes}}};
+    var r=await fetch('https://api.github.com/graphql',{method:'POST',headers:Object.assign({'Content-Type':'application/json'},H),body:JSON.stringify(q)});
+    var j=null; try{ j=await r.json(); }catch(e){}
+    if(r.ok&&j&&!j.errors&&j.data&&j.data.createCommitOnBranch) return true;
+    var m=(j&&j.errors&&j.errors[0]&&j.errors[0].message)||(j&&j.message)||('GitHub answered '+r.status), e=new Error('GitHub refused the save: '+m);
+    e.stale=/expected|head|stale|changed|conflict/i.test(m); throw e;
+  }
+  function b64(text){ return btoa(unescape(encodeURIComponent(text))); }
+
   /* Saves a file to the repository with the autosave token from the settings (admin pages only). */
   async function ghPut(gh, path, text, msg){
     var br=branchFor(gh), url='https://api.github.com/repos/'+gh.repo+'/contents/'+path;
@@ -111,7 +129,8 @@
       if(r.ok) return;
       if(r.status!==409&&r.status!==422) throw new Error('GitHub answered '+r.status);
     }
-    throw new Error('Could not save after 3 tries.');
+    /* the normal save kept failing (for example a signed-commits rule): try a signed GraphQL commit instead */
+    for(var g=0;g<3;g++){ try{ await ghGql(gh,br,msg,{additions:[{path:path,contents:b64(text)}]}); return; }catch(e){ if(!e.stale||g===2) throw e; await new Promise(function(res){ setTimeout(res,700*(g+1)); }); } }
   }
 
   /* Deletes a file from the repository with the autosave token. Returns false if the file was already gone.
@@ -143,17 +162,15 @@
   /* Adds one line to the end of a plain text file in the repository (creates it the first time). */
   async function ghAppend(gh, path, line, msg){
     var br=branchFor(gh), url='https://api.github.com/repos/'+gh.repo+'/contents/'+path;
-    var H={Authorization:'Bearer '+gh.token,Accept:'application/vnd.github+json'};
-    for(var k=0;k<3;k++){
-      var sha, old='', r0=await fetch(url+'?ref='+br,{headers:H,cache:'no-store'});
-      if(r0.ok){ var j=await r0.json(); sha=j.sha; old=decodeURIComponent(escape(atob(String(j.content||'').replace(/\n/g,'')))); } else if(r0.status!==404) throw new Error('GitHub answered '+r0.status);
+    var H={Authorization:'Bearer '+gh.token,Accept:'application/vnd.github+json'}, last;
+    for(var k=0;k<4;k++){
+      var old='', r0=await fetch(url+'?ref='+br+'&t='+Date.now(),{headers:H,cache:'no-store'});
+      if(r0.ok){ var j=await r0.json(); old=decodeURIComponent(escape(atob(String(j.content||'').replace(/\n/g,'')))); } else if(r0.status!==404) throw new Error('GitHub answered '+r0.status);
       var text=old+(old&&old.slice(-1)!=='\n'?'\n':'')+line+'\n';
-      var body={message:msg,content:btoa(unescape(encodeURIComponent(text))),branch:br}; if(sha) body.sha=sha;
-      var r=await fetch(url,{method:'PUT',headers:Object.assign({'Content-Type':'application/json'},H),body:JSON.stringify(body)});
-      if(r.ok) return;
-      if(r.status!==409&&r.status!==422) throw new Error('GitHub answered '+r.status);
+      try{ await ghGql(gh,br,msg,{additions:[{path:path,contents:b64(text)}]}); return; }
+      catch(e){ last=e; if(!e.stale) throw e; await new Promise(function(res){ setTimeout(res,700*(k+1)); }); }
     }
-    throw new Error('Could not save after 3 tries.');
+    throw last||new Error('Could not save after 4 tries.');
   }
 
   /* ----- admin session: one sign-in for every setup page, kept for this browser tab only ----- */
