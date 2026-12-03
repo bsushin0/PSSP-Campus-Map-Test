@@ -19,18 +19,19 @@ Report privately to the PSSP admin team (bsushin0@gmail.com). Do not open a publ
 ## Rules for everyone with write access
 
 1. No plain-text passwords, tokens, keys or answer keys in the repo, issues, PRs or commit messages. If one is committed, treat it as leaked: rotate it first, then clean up.
-2. Never commit unencrypted test results or test-taker names. The one exception is `database/deleted-reports.txt`, a plain-text log that is publicly readable. Keep it to the admin SP number and test type, or move it to an encrypted file, if that exposure is not acceptable.
-3. Work happens on `dev`. `main` is the live site and changes only by pull request from `dev` after SIT/UAT passes.
+2. Never commit unencrypted test results or test-taker names. The one exception is `database/deleted-reports.txt`, a plain-text log written by the vault's Delete report button. Each line has the admin's name and SP number, the test, the test taker's name and SP number, the dates and a record ID, and it is publicly readable. If that exposure is not acceptable, move the log to an encrypted file or drop the test taker's name from it.
+3. `main` is the live site and the only branch the site saves to. To work on changes without touching it, create a `dev` branch, set `DEV_BRANCH = true` in `shared/dts.js` so preview copies save to `dev`, and merge by pull request after SIT/UAT passes.
 4. Enable two-factor authentication on every GitHub account with write access.
 5. Remove access when someone leaves the admin team, and rotate the autosave token and test passwords at the same time. Do this at the start of each term.
-6. Fake or practice results are deleted from `database/` before merging to `main`.
+6. Fake or test results are deleted from the vault (Delete report) before real testing starts.
 
 ## Repository protections
 
-Applied to `main` and `dev` (GitHub rulesets):
+Applied to `main` (and `dev` if it exists) with GitHub rulesets:
 
 - Branch deletion blocked.
 - Force pushes and history rewrites blocked.
+- Commits must have verified signatures. The site's autosave and report deletes are made as signed commits (GitHub's GraphQL `createCommitOnBranch`, which GitHub signs), so they pass this rule. Commits pushed from a computer need to be signed too.
 
 Deliberately not enabled: "require a pull request before merging". The admin autosave writes results and edits straight to the branch with the saved token, and that rule would make every save fail. Instead, `main` changes are reviewed through a pull request by convention, and `.github/CODEOWNERS` makes the admin owner the required reviewer for code, workflows and `data/`.
 

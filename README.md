@@ -1,81 +1,84 @@
 # PSSP Digital Testing Site
 
-> **This is the `dev` branch.** It is a preview of the combined testing site and is not the live site. The live site is served from `main` and is unchanged.
+One site for Purdue Student Safety Patrol testing and practice, served from the `main` branch of this repo with GitHub Pages: <https://bsushin0.github.io/pssp-dts/>
 
-One site for Purdue Student Safety Patrol testing and practice.
-
-- **Testing** (admins): an admin unlocks once on the home page with the test passcode, their full name and SP number, enters the SP being tested, then starts a test. The unlock ends after 60 minutes with no activity, when the tab closes, or on Lock.
+- **Testing** (admins): an admin unlocks once on the home page with the test passcode, their full name and SP number, enters the SP being tested, then starts a test. The unlock ends after 60 minutes with no activity, when the tab closes, or on sign out. A test cannot be redone or edited once started.
 - **Practice** (every SP, no login): campus map practice, radio codes practice, and links to the SOP and Common Situations in SharePoint.
+
+## The tests
+
+| Test | Opens from Testing home | Pass mark |
+|---|---|---|
+| **CMT** Campus Map Test (initial) | CMT tile, straight to the start screen | 90% of items and every required item |
+| **Map refresher only** (remedial) | Map refresher only tile, straight to its start screen | same pass mark, shorter test |
+| **RCT** Radio Codes Test | RCT tile | no more than 2 wrong |
+| **SOP** Standard Operating Procedures Test | SOP tile (random approved questions, admin review before print) | no more than 2 wrong |
+| **SIT** Situations Test | SIT tile (3 scenarios, admin marks pass or fail on each) | majority of scenarios passed |
+
+A combined Refresher covering all four areas is still to come. The offline `PSSP-Radio-Codes-Test.html` in SharePoint stays as the fail-safe and keeps its own codes list.
+
+Every finished test saves an encrypted result to `database/`, and the vault can filter by test.
 
 ```
 index.html            home page: Testing or Practice
-map/index.html        Campus Map Test            (was index.html)
-map/practice.html     campus map practice        (was practice.html)
-map/admin.html        map test setup             (was admin.html)
+map/index.html        Campus Map Test (initial; map/?v=refresher opens the refresher)
+map/practice.html     campus map practice
+map/admin.html        map test setup
 codes/index.html      Radio Codes Test
 codes/practice.html   radio codes practice
 codes/setup.html      edit the codes list (admin passcode)
-situations/index.html Situations Test (admin-run, pass or fail per scenario)
+situations/index.html Situations Test
 situations/setup.html edit topics, checklists and detail lists
-sop/index.html        SOP Test (random approved questions, admin review before print)
+sop/index.html        SOP Test
 sop/setup.html        question bank: approve, edit, compare against a new SOP .docx
 admin/index.html      admin home: links, status, study links
-vault.html            where admins read saved results
-shared/               unlock, session and theme used by the pages above
-data/codes.json       the radio codes list
-data/situations.enc.json, data/sop-bank.enc.json   encrypted with the settings key (answers are never stored in plain text)
-data/study-links.json the SharePoint links on the Practice page
-data/, database/      encrypted map settings and saved results, as before
+vault.html            where admins read saved results and delete test reports
+shared/               unlock, session, saving and theme used by the pages above
+data/                 settings the pages load (codes list, encrypted test data, vault lock, study links)
+database/             encrypted test results, one file per test, plus deleted-reports.txt
 practice.html, admin.html   forward old links to map/
 ```
 
-Still to come: SOP test, Situations test, combined Refresher. The offline `PSSP-Radio-Codes-Test.html` in SharePoint stays as the fail-safe and keeps its own codes list.
+## How saving works
 
-Preview copies (any address other than the live site) show a "Preview copy" banner and save results and setup changes to the `dev` branch only.
+- Autosave writes straight to `main` with a token kept in the encrypted admin settings. Saves and deletes are made as **signed commits** (through GitHub's GraphQL `createCommitOnBranch`), so they work with the "require signed commits" branch rule on. The token needs Contents read and write on this repo.
+- The repo's autosave setting should be `bsushin0/pssp-dts`. A renamed repo still answers under its old name for most calls, but update the setting in Admin so it matches.
+- Fake or practice results should be deleted from the vault before real testing starts.
 
-Everything below describes the Campus Map Test, which now lives under `map/`.
+### Deleting a test report
+
+Open `vault.html`, load from the repository, open the report and click **Delete report**. You must be signed in on the Admin home, so the deletion is recorded under your name and SP number. It removes the encrypted result from `database/` and adds one line to `database/deleted-reports.txt`: admin, test, test taker, date taken, date deleted and a short record ID. That file is plain text and the repo is public, so see `SECURITY.md`. If the delete works but the line fails to save, the page shows the line so you can add it by hand on GitHub.
+
+### Working on a separate branch later
+
+Everything uses `main`. To let an editor work on a `dev` branch, create the branch on GitHub and set `DEV_BRANCH = true` at the top of `shared/dts.js`. Preview copies (any address other than the live site) will then read and write `dev` and show a "Preview copy (dev)" banner, while the live site keeps using `main`. Merge `dev` into `main` with a pull request when it passes testing.
+
+### If a save or delete fails
+
+The message now includes GitHub's reason. The usual ones: the token expired or lacks Contents write, the repo name in settings is wrong, or the browser is running an old cached script (hard refresh with Ctrl+Shift+R or Cmd+Shift+R).
 
 ---
 
-# PSSP Campus Map Test
+# Campus Map Test (CMT)
 
-This is the map test for Purdue Student Safety Patrol. You click a building, street or landmark on the map and type its name or abbreviation. The test is graded in your browser.
+You click a building, street or landmark on the map and type its name or abbreviation. The test is graded in your browser.
 
-Test site: [PSSP Campus Map Test](https://bsushin0.github.io/PSSP-Campus-Map-Test/)
+Test: <https://bsushin0.github.io/pssp-dts/map/> · Refresher: <https://bsushin0.github.io/pssp-dts/map/?v=refresher> · Practice: <https://bsushin0.github.io/pssp-dts/map/practice.html> · Setup: <https://bsushin0.github.io/pssp-dts/map/admin.html>
 
-Practice site: [PSSP Campus Map Practice](https://bsushin0.github.io/PSSP-Campus-Map-Test/practice.html)
-
-Admin site: [PSSP Campus Map Test Admin Page](https://bsushin0.github.io/PSSP-Campus-Map-Test/admin.html)
-
-To get to practice from the test site, click **Practice version** on the unlock screen, or on the first screen after an admin unlocks it. To get back, click **Go to the test** at the top of the practice page. The link is not shown during a test, so nobody leaves by accident and loses their answers.
-
-## What's in this repo
-
-```
-index.html        the test
-practice.html     the practice page for trainees
-admin.html        test setup: items, answers, new buildings, settings
-vault.html        where admins read saved results
-data/             encrypted settings the pages load (test data, vault lock, shared edits, practice list)
-database/         encrypted test results, one file per test
-```
-
-The four pages are the only things you open. Everything else is loaded by them, so you shouldn't need to touch `data` or `database` by hand.
+To reach practice from the test, click **Practice version** on the start screen. To get back, click **Go to the test** on the practice page. The link is not shown during a test.
 
 There are three ways to use it:
 
-- **Practice** (`practice.html`) is for trainees. Nothing is graded or saved, and you see right away whether each answer is right. See the practice section below.
-- The **test** has two versions:
+- **Practice** is for trainees. Nothing is graded or saved, and you see right away whether each answer is right.
+- **Initial test** is for new SPs. It covers every building, street and landmark and takes about 30 minutes.
+- **Refresher test** is the yearly check. It covers about 40% of the items (an admin can change that in Test setup), picked at random, and takes 10 to 15 minutes. Every required item is always included.
 
-  - **Initial** is for new SPs. It covers every building, street and landmark and takes about 30 minutes.
-  - **Refresher** is the yearly check. It covers about 40% of the items (an admin can change that on the admin page), picked at random, and takes 10 to 15 minutes. Every required item is always included.
-
-To pass you need at least 80% of the items you were tested on, and every required item (marked with a star) has to be right. Miss a required item and it's a retest no matter what your percentage is.
+To pass you need at least 90% of the items you were tested on, and every required item (marked with a star) has to be right. Miss a required item and it's a retest no matter what your percentage is.
 
 ## For SPs
 
 1. An admin opens the test for you and unlocks it. You won't need the passcode.
-2. Pick Initial or Refresher, then enter your name and SP number.
+2. Your admin has already chosen the version from Testing home (CMT is the initial test, Map refresher only is the shorter refresher). You only see a start screen: check your name and SP number, then click Start the test.
 3. Click something on the map. The answer box opens. Type the full name or the abbreviation and submit.
 4. Answered items turn blue so you can see what's left. Streets and buildings are different shades.
 5. Open spaces like malls and parks are yellow. They count as items too.
@@ -88,7 +91,7 @@ Spelling doesn't need to be perfect, and common nicknames and abbreviations are 
 
 ## For admins
 
-**Starting a test.** Open the page, enter the test passcode and the evaluator's full name and SP number (the admin running the test), then click Unlock. They print at the bottom of the report as "Full Name, SP ##". The signature itself is optional. The status line under the buttons says whether autosave is on. Then hand the screen to the SP. When you're done for the day, click Lock the test on the first screen. It takes the page back to the passcode screen.
+**Starting a test.** Unlock Testing once on the home page (the test passcode, your full name and SP number), enter the SP being tested, then click CMT or Map refresher only. It opens straight to that version's start screen with the SP's name and number filled in. Hand the screen to the SP. Your name prints at the bottom of the report as "Full Name, SP ##". When you're done for the day, sign out on Testing home.
 
 **After the test.** If autosave is on, results save themselves. When the SP clicks Finish, the encrypted record is added to the `database` folder in this repo and the status line under the buttons says so. Approving a change in Admin review saves it again the same way.
 
@@ -109,15 +112,15 @@ If the status line says it couldn't save, click Save to database to try again. I
 - **Items.** Click one on the map or in the list. You can fix its name, label or address, add accepted answers, mark it required, or leave it out of the test. Try an answer lets you check what would count.
 - **Update buildings from a new campus map.** Choose the new map's building list (a PDF, CSV, JSON or text file) or paste it. Compare reads it and checks it against the buildings already in the test. Buildings that are new get looked up through the state address records and the state building footprints, with OpenStreetMap as a backup, and the outline shows on the map. Fix the abbreviation or address and click Find, or click Place on map and then the building. If the outline doesn't match what is really there, click Draw outline and click each corner on the map (zoom in first), or Adjust outline to drag a corner, drag a gold dot to add one and double-click a corner to remove it. Each row also has a kind: Building, Landmark or Area. Buildings in the test that aren't on the new list show up as possibly removed. Tick the ones to take out. Nothing changes until you click Apply changes. After applying, reload the page to see the new map. A list of names only can miss renamed buildings, so check each row first.
 - **Remove a building.** Pick it, then use Remove this building from the map.
-- **Test settings.** The size of the refresher test and the list of admin SP numbers. The pass mark stays at 80% plus every required item.
+- **Test settings.** The size of the refresher test and the list of admin SP numbers. The pass mark stays at 90% plus every required item.
 
 **Refresher reports** are short on purpose. They show the grade and the items the SP missed. Initial reports show everything.
 
-**Reading saved results.** Open `vault.html` and enter the vault password.  You get a list of every saved test. You can open one, download its report, or export everything to a CSV. The records are encrypted, so the files in `database` can't be read on GitHub.
+**Reading saved results.** Open `vault.html` and enter the vault password. You get a list of saved tests from all four tests (CMT, RCT, SOP, SIT), filterable by test. You can open one, download its report, or export everything to a CSV. The records are encrypted, so the files in `database` can't be read on GitHub.
 
 ## Practice for trainees
 
-Open `practice.html`, or use the Practice version link on the test site. It goes straight to the map. There is no passcode, name, SP number or version to pick.
+Open `map/practice.html`, or use the Practice version link on the test start screen. It goes straight to the map. There is no passcode, name, SP number or version to pick.
 
 - Click a building, street or landmark and type what you think it is. You see right away whether it's correct. Right answers turn green, wrong ones are red and the correct name shows on the map.
 - The switch under the title toggles between **testable items only** (what the real test covers, kept up to date from the test site) and **all items**.
@@ -129,18 +132,8 @@ Open `practice.html`, or use the Practice version link on the test site. It goes
 
 Practice shows the correct names, so it's not the test. Don't use it to take the test.
 
-## What's in this repo
-
-```
-index.html        the test
-practice.html     the practice page for trainees
-vault.html        where admins read saved results
-data/             encrypted settings the pages load (test data, vault lock, shared edits, practice list)
-database/         encrypted test results, one file per test
-```
-
 ## Things to know
 
-- There are three passwords: the test passcode (unlocks the test), the admin passcode (Admin mode, Admin review, grade changes and Test setup) and the vault password (saved results). Give the admin passcode and vault password only to admins. They can be changed separately with `vault-setup.html` (kept in the private SharePoint folder, not in this repo).
+- There are three passwords: the test passcode (unlocks the test), the admin passcode (Admin mode, Admin review, grade changes and Test setup) and the vault password (saved results). Give the admin passcode and vault password only to admins. They can be changed separately with `vault-setup.html` (kept in the private SharePoint folder, not in this repo). Admin and vault passwords are different from the autosave token.
 - The protection is basic and meant to keep trainees from reading the answers during a proctored test. A short password could be guessed by someone who downloads the encrypted files.
 - Tests aren't stored in the browser. Wait for the saved message before you close the tab.

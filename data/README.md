@@ -1,1 +1,1 @@
-Encrypted settings the pages load: the test data, the vault lock, shared admin edits, and the practice list.
+Settings the pages load: the radio codes list (codes.json), the study links on the Practice page (study-links.json), and encrypted files (test data, vault lock, shared admin edits, situations and SOP banks, admin settings).
