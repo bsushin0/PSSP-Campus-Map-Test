@@ -114,22 +114,29 @@
     throw new Error('Could not save after 3 tries.');
   }
 
-  /* Deletes a file from the repository with the autosave token. Returns false if the file was already gone. */
+  /* Deletes a file from the repository with the autosave token. Returns false if the file was already gone.
+     Uses GitHub's GraphQL createCommitOnBranch: unlike the REST file-delete call, its commits are signed by GitHub
+     (Verified), so it works when the repository requires signed commits. */
   async function ghDelete(gh, path, msg){
-    var br=branchFor(gh), url='https://api.github.com/repos/'+gh.repo+'/contents/'+path;
+    var br=branchFor(gh), base='https://api.github.com/repos/'+gh.repo;
     var H={Authorization:'Bearer '+gh.token,Accept:'application/vnd.github+json'};
-    /* GitHub answers 409 when another commit to the branch is still settling (or the file changed under us).
-       Re-read the file's current sha, wait a moment, and try again instead of failing on the first conflict. */
-    for(var k=0;k<5;k++){
-      var r0=await fetch(url+'?ref='+br+'&t='+Date.now(),{headers:H,cache:'no-store'}); if(r0.status===404) return false; if(!r0.ok) throw new Error('GitHub answered '+r0.status);
-      var sha=(await r0.json()).sha;
-      var r=await fetch(url,{method:'DELETE',headers:Object.assign({'Content-Type':'application/json'},H),body:JSON.stringify({message:msg,sha:sha,branch:br})});
-      if(r.ok) return true;
-      if(r.status===404) return false;
-      if(r.status!==409&&r.status!==422) throw new Error('GitHub answered '+r.status);
-      await new Promise(function(res){ setTimeout(res,800*(k+1)); });
+    var last='';
+    for(var k=0;k<4;k++){
+      var r0=await fetch(base+'/contents/'+path+'?ref='+br+'&t='+Date.now(),{headers:H,cache:'no-store'});
+      if(r0.status===404) return false; if(!r0.ok) throw new Error('GitHub answered '+r0.status);
+      var rf=await fetch(base+'/git/ref/heads/'+br+'?t='+Date.now(),{headers:H,cache:'no-store'});
+      if(!rf.ok) throw new Error('Could not read branch '+br+' (GitHub answered '+rf.status+')');
+      var oid=(await rf.json()).object.sha;
+      var q={query:'mutation($i:CreateCommitOnBranchInput!){createCommitOnBranch(input:$i){commit{oid}}}',
+        variables:{i:{branch:{repositoryNameWithOwner:gh.repo,branchName:br},message:{headline:msg},expectedHeadOid:oid,fileChanges:{deletions:[{path:path}]}}}};
+      var r=await fetch('https://api.github.com/graphql',{method:'POST',headers:Object.assign({'Content-Type':'application/json'},H),body:JSON.stringify(q)});
+      var j=null; try{ j=await r.json(); }catch(e){}
+      if(r.ok&&j&&!j.errors&&j.data&&j.data.createCommitOnBranch) return true;
+      last=(j&&j.errors&&j.errors[0]&&j.errors[0].message)||(j&&j.message)||('GitHub answered '+r.status);
+      if(!/expected|head|stale|changed|conflict/i.test(last)) break;   /* only a moved branch is worth retrying */
+      await new Promise(function(res){ setTimeout(res,700*(k+1)); });
     }
-    throw new Error('GitHub kept answering 409 (another change to the repository is in progress). Wait a few seconds and try again.');
+    throw new Error('GitHub refused the delete: '+last);
   }
   /* Adds one line to the end of a plain text file in the repository (creates it the first time). */
   async function ghAppend(gh, path, line, msg){
