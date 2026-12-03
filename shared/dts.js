@@ -113,11 +113,18 @@
   async function ghDelete(gh, path, msg){
     var br=isDev?'dev':(gh.branch||'main'), url='https://api.github.com/repos/'+gh.repo+'/contents/'+path;
     var H={Authorization:'Bearer '+gh.token,Accept:'application/vnd.github+json'};
-    var r0=await fetch(url+'?ref='+br,{headers:H,cache:'no-store'}); if(r0.status===404) return false; if(!r0.ok) throw new Error('GitHub answered '+r0.status);
-    var sha=(await r0.json()).sha;
-    var r=await fetch(url,{method:'DELETE',headers:Object.assign({'Content-Type':'application/json'},H),body:JSON.stringify({message:msg,sha:sha,branch:br})});
-    if(!r.ok) throw new Error('GitHub answered '+r.status);
-    return true;
+    /* GitHub answers 409 when another commit to the branch is still settling (or the file changed under us).
+       Re-read the file's current sha, wait a moment, and try again instead of failing on the first conflict. */
+    for(var k=0;k<5;k++){
+      var r0=await fetch(url+'?ref='+br+'&t='+Date.now(),{headers:H,cache:'no-store'}); if(r0.status===404) return false; if(!r0.ok) throw new Error('GitHub answered '+r0.status);
+      var sha=(await r0.json()).sha;
+      var r=await fetch(url,{method:'DELETE',headers:Object.assign({'Content-Type':'application/json'},H),body:JSON.stringify({message:msg,sha:sha,branch:br})});
+      if(r.ok) return true;
+      if(r.status===404) return false;
+      if(r.status!==409&&r.status!==422) throw new Error('GitHub answered '+r.status);
+      await new Promise(function(res){ setTimeout(res,800*(k+1)); });
+    }
+    throw new Error('GitHub kept answering 409 (another change to the repository is in progress). Wait a few seconds and try again.');
   }
   /* Adds one line to the end of a plain text file in the repository (creates it the first time). */
   async function ghAppend(gh, path, line, msg){
