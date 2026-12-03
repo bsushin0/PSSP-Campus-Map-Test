@@ -515,13 +515,9 @@ body.placing #map{cursor:crosshair}
   <div class="cv">
     <p class="org">Purdue Student Safety Patrol</p>
     <h1 id="cvT">CMT</h1><p class="fullform">Campus Map Test</p>
-    <div id="cvPick" class="vpick" role="group" aria-label="Choose the test version">
-      <button type="button" class="vopt" data-mode="initial"><em>New SPs</em><b>Initial test</b><span>Every building, landmark and street in the patrol area. Takes up to about 30 minutes.</span></button>
-      <button type="button" class="vopt" data-mode="refresher"><em>Yearly update</em><b>Refresher test</b><span>All required &#9733; items, a random selection of the other buildings and streets, about <span id="refPct">40</span>% of the full test. Takes about 10 to 15 minutes.</span></button>
-    </div>
-    <div class="vbar" id="cvVer" hidden><span><b id="cvVerName"></b></span><button type="button" class="lnk" id="cvVerChg">Change version</button></div>
-    <div class="facts" id="cvFacts" hidden></div>
-    <form id="cvForm" hidden autocomplete="off" novalidate>
+    <div class="vbar" id="cvVer"><span><b id="cvVerName"></b></span></div>
+    <div class="facts" id="cvFacts"></div>
+    <form id="cvForm" autocomplete="off" novalidate>
       <div class="field"><label class="f" for="cvName">Full name</label><input type="text" id="cvName" name="name" autocomplete="name" placeholder="First and last name"></div>
       <div class="field"><label class="f" for="cvSp">SP number</label><input type="text" id="cvSp" name="sp" autocapitalize="characters" placeholder="Your SP number"></div>
       <p class="err" id="cvErr" role="alert"></p>
@@ -978,13 +974,12 @@ function pickRefresher(){
 }
 function setMode(m){
   MODE=m; SUB=m==='refresher'?pickRefresher():null; paintAll();
-  $('#cvPick').hidden=true; $('#cvVer').hidden=false; $('#cvFacts').hidden=false; $('#cvForm').hidden=false;
   $('#cvVerName').textContent=m==='refresher'?'Refresher test':'Initial test'; coverFacts();
   setTimeout(()=>{try{($('#cvName').value?$('#cvSp'):$('#cvName')).focus({preventScroll:true});}catch(e){}},30);
 }
-function resetPick(){ MODE='initial'; SUB=null; paintAll(); $('#cvPick').hidden=false; $('#cvVer').hidden=true; $('#cvFacts').hidden=true; $('#cvForm').hidden=true; $('#cvErr').textContent=''; }
-$('#cvPick').addEventListener('click',e=>{const b=e.target.closest('[data-mode]'); if(b) setMode(b.dataset.mode);});
-$('#cvVerChg').onclick=resetPick;
+/* The version comes from the Testing home tile: map/ is the initial test, map/?v=refresher is the refresher. There is no picker on this page. */
+function startMode(){ return /[?&]v=refresher\b/.test(location.search)?'refresher':'initial'; }
+function resetPick(){ $('#cvErr').textContent=''; setMode(startMode()); }
 function coverFacts(){
   const act=active(), rq=act.filter(i=>items[i].rq).length;
   $('#cvFacts').innerHTML=`<div><b>${act.length}</b><span>Items to name</span></div><div><b>${rq}</b><span>Required &#9733;</span></div><div><b>${act.filter(i=>items[i].kind==='s').length}</b><span>Streets</span></div>`;
