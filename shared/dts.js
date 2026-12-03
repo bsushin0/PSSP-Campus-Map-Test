@@ -120,7 +120,9 @@
   async function ghDelete(gh, path, msg){
     var br=branchFor(gh), base='https://api.github.com/repos/'+gh.repo;
     var H={Authorization:'Bearer '+gh.token,Accept:'application/vnd.github+json'};
-    var last='';
+    var last='', repo=gh.repo;
+    /* a renamed repository still answers REST calls under its old name, but GraphQL does not: ask for the current name */
+    try{ var rr=await fetch(base,{headers:H,cache:'no-store'}); if(rr.ok){ var rj=await rr.json(); if(rj&&rj.full_name) repo=rj.full_name; } }catch(e){}
     for(var k=0;k<4;k++){
       var r0=await fetch(base+'/contents/'+path+'?ref='+br+'&t='+Date.now(),{headers:H,cache:'no-store'});
       if(r0.status===404) return false; if(!r0.ok) throw new Error('GitHub answered '+r0.status);
@@ -128,7 +130,7 @@
       if(!rf.ok) throw new Error('Could not read branch '+br+' (GitHub answered '+rf.status+')');
       var oid=(await rf.json()).object.sha;
       var q={query:'mutation($i:CreateCommitOnBranchInput!){createCommitOnBranch(input:$i){commit{oid}}}',
-        variables:{i:{branch:{repositoryNameWithOwner:gh.repo,branchName:br},message:{headline:msg},expectedHeadOid:oid,fileChanges:{deletions:[{path:path}]}}}};
+        variables:{i:{branch:{repositoryNameWithOwner:repo,branchName:br},message:{headline:msg},expectedHeadOid:oid,fileChanges:{deletions:[{path:path}]}}}};
       var r=await fetch('https://api.github.com/graphql',{method:'POST',headers:Object.assign({'Content-Type':'application/json'},H),body:JSON.stringify(q)});
       var j=null; try{ j=await r.json(); }catch(e){}
       if(r.ok&&j&&!j.errors&&j.data&&j.data.createCommitOnBranch) return true;
