@@ -120,17 +120,22 @@
   /* Saves a file to the repository with the autosave token from the settings (admin pages only). */
   async function ghPut(gh, path, text, msg){
     var br=branchFor(gh), url='https://api.github.com/repos/'+gh.repo+'/contents/'+path;
-    var H={Authorization:'Bearer '+gh.token,Accept:'application/vnd.github+json'};
+    var H={Authorization:'Bearer '+gh.token,Accept:'application/vnd.github+json'}, gerr=null;
+    /* first choice: a signed GraphQL commit (works when the repository requires signed commits) */
+    for(var g=0;g<4;g++){
+      try{ await ghGql(gh,br,msg,{additions:[{path:path,contents:b64(text)}]}); return; }
+      catch(e){ gerr=e; if(!e.stale) break; await new Promise(function(res){ setTimeout(res,700*(g+1)); }); }
+    }
+    /* fallback: the plain file-save call */
     for(var k=0;k<3;k++){
-      var sha, r0=await fetch(url+'?ref='+br,{headers:H,cache:'no-store'});
+      var sha, r0=await fetch(url+'?ref='+br+'&t='+Date.now(),{headers:H,cache:'no-store'});
       if(r0.ok) sha=(await r0.json()).sha; else if(r0.status!==404) throw new Error('GitHub answered '+r0.status);
-      var body={message:msg,content:btoa(unescape(encodeURIComponent(text))),branch:br}; if(sha) body.sha=sha;
+      var body={message:msg,content:b64(text),branch:br}; if(sha) body.sha=sha;
       var r=await fetch(url,{method:'PUT',headers:Object.assign({'Content-Type':'application/json'},H),body:JSON.stringify(body)});
       if(r.ok) return;
-      if(r.status!==409&&r.status!==422) throw new Error('GitHub answered '+r.status);
+      if(r.status!==409&&r.status!==422) throw new Error('GitHub answered '+r.status+(r.status===401||r.status===403?' (the saved token may have expired)':''));
     }
-    /* the normal save kept failing (for example a signed-commits rule): try a signed GraphQL commit instead */
-    for(var g=0;g<3;g++){ try{ await ghGql(gh,br,msg,{additions:[{path:path,contents:b64(text)}]}); return; }catch(e){ if(!e.stale||g===2) throw e; await new Promise(function(res){ setTimeout(res,700*(g+1)); }); } }
+    throw new Error('Could not save'+(gerr?' ('+gerr.message+')':' after 3 tries')+'.');
   }
 
   /* Deletes a file from the repository with the autosave token. Returns false if the file was already gone.
